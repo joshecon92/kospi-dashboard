@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KOSPI 선행 대시보드</title>
+<title>JOSH WORLD</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +25,9 @@ h1{margin:0;font-family:var(--serif);font-weight:900;font-size:clamp(36px,6vw,64
 .status{margin-top:12px;font-size:14px;color:var(--muted2)}
 .status.warn{color:var(--accent-ink);background:var(--accent-soft);padding:10px 14px;border-radius:8px}
 .controls{display:flex;flex-wrap:wrap;gap:16px 36px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
-.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;max-width:100%}
+.seg{max-width:100%;overflow-x:auto}
+.seg button{flex:0 0 auto}
 .ctl-label{font-size:14px;color:var(--muted);font-weight:500}
 .ctl-label b{color:var(--ink);font-size:16px}
 .seg{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
@@ -82,6 +84,22 @@ th{font-weight:500;color:var(--muted);font-size:13px}
 .caution b{font-size:17px;color:var(--ink2)}
 .caution span{font-size:15px;line-height:1.6;color:var(--ink2)}
 footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-height:1.6;color:var(--muted2)}
+/* ---- blog shell ---- */
+.site-head{background:var(--ink);color:#FBFAF7;position:sticky;top:0;z-index:10}
+.site-head-in{max-width:1200px;margin:0 auto;padding:22px 24px 0;display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none;align-self:flex-start}
+.brand-title{font-family:var(--serif);font-weight:900;font-size:clamp(22px,3.4vw,30px);letter-spacing:.06em;line-height:1.2}
+.brand-sub{font-size:13px;color:#C9C5BA;letter-spacing:.04em}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{display:inline-flex;align-items:center;min-height:46px;padding:0 14px;color:#C9C5BA;text-decoration:none;font-size:15px;font-weight:500;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a:hover{color:#FFFFFF}
+.tabs a[aria-current="page"]{color:#FFFFFF;font-weight:700;border-bottom-color:var(--accent-line)}
+.tabs a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
+.soon{background:var(--card);border:1px dashed var(--line2);border-radius:12px;padding:48px 24px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.soon b{font-size:20px}
+.soon span{font-size:15px;color:var(--muted2)}
+.site-foot{max-width:1200px;margin:0 auto;padding:8px 24px 40px;font-size:13px;color:var(--muted2);letter-spacing:.04em}
 .error{background:var(--accent-soft);color:var(--accent-ink);border-radius:12px;padding:20px;font-size:16px;line-height:1.6}
 @media (max-width:900px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -97,7 +115,21 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 </style>
 </head>
 <body>
-<main class="wrap" id="app">
+<header class="site-head">
+  <div class="site-head-in">
+    <a class="brand" href="#kospi-apt">
+      <span class="brand-title">WELCOME TO JOSH WORLD</span>
+      <span class="brand-sub">JOSH의 경제 데이터 블로그</span>
+    </a>
+    <nav class="tabs" aria-label="테마">
+      <a href="#kospi-apt">KOSPI → 서울 아파트</a>
+      <a href="#nasdaq-parallel">나스닥 평행이론</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="post" id="post-kospi-apt" data-title="KOSPI → 서울 아파트">
+<div class="wrap" id="app">
   <header>
     <div class="eyebrow"><span>MARKET DATA DASHBOARD · 주식과 부동산</span><span id="meta"></span></div>
     <div class="rule"></div>
@@ -167,7 +199,43 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
   </section>
 
   <footer>자료: 한국은행 ECOS (KB 주택매매가격지수 서울 아파트 901Y062/P63ACA · KOSPI 월말 종가 901Y014/1070000). 상관계수는 두 지수의 12개월 로그 차분으로 계산. 데이터는 매일 자동으로 새로 받아 옵니다. 투자 권유가 아닌 참고 자료.</footer>
+</div>
+</section>
+
+<section class="post" id="post-nasdaq-parallel" data-title="나스닥 평행이론" hidden>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow"><span>MARKET DATA NOTE · 나스닥</span><span>준비 중</span></div>
+      <div class="rule"></div>
+      <h1>나스닥 평행이론</h1>
+    </header>
+    <div class="soon">
+      <b>준비 중인 글입니다</b>
+      <span>곧 이 자리에 대시보드가 올라옵니다.</span>
+    </div>
+  </div>
+</section>
 </main>
+<div class="site-foot">© JOSH WORLD</div>
+<script>
+(function () {
+  'use strict';
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs a'));
+  var ids = tabs.map(function (a) { return a.getAttribute('href').slice(1); });
+  function show() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (ids.indexOf(h) < 0) h = ids[0];
+    ids.forEach(function (id) { document.getElementById('post-' + id).hidden = id !== h; });
+    tabs.forEach(function (a) {
+      if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    document.title = document.getElementById('post-' + h).getAttribute('data-title') + ' · JOSH WORLD';
+  }
+  window.addEventListener('hashchange', function () { show(); window.scrollTo(0, 0); });
+  show();
+})();
+</script>
 <script src="data.js"></script>
 <script src="dashboard.js"></script>
 </body>
