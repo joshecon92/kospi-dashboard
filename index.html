@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOSPI 선행 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBFAF7; --card:#FFFFFF; --line:#E4E2DB; --line2:#D6D3CA;
+  --ink:#18181A; --ink2:#3A3935; --muted:#5C5A55; --muted2:#6B6963;
+  --accent:#C8501F; --accent-line:#E0662F; --accent-soft:#FFF4EC; --accent-ink:#9A3B12;
+  --kospi:#2A6FC4; --apt:#D9622B; --soft:#F1EFE8; --bar:#B9C3D1;
+  --sans:'Noto Sans KR','Malgun Gothic',sans-serif; --serif:'Noto Serif KR','Batang',serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:48px 24px 40px;display:flex;flex-direction:column;gap:28px}
+.eyebrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:500}
+.rule{height:3px;background:var(--ink);margin:14px 0 18px}
+h1{margin:0;font-family:var(--serif);font-weight:900;font-size:clamp(36px,6vw,64px);line-height:1.12;letter-spacing:-.02em}
+.lead{margin:16px 0 0;font-size:clamp(17px,2.2vw,22px);line-height:1.55;color:var(--ink2);font-weight:500}
+.lead em{font-style:normal;color:var(--accent);font-weight:700}
+.status{margin-top:12px;font-size:14px;color:var(--muted2)}
+.status.warn{color:var(--accent-ink);background:var(--accent-soft);padding:10px 14px;border-radius:8px}
+.controls{display:flex;flex-wrap:wrap;gap:16px 36px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctl-label{font-size:14px;color:var(--muted);font-weight:500}
+.ctl-label b{color:var(--ink);font-size:16px}
+.seg{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink2);padding:0 14px;min-height:40px;cursor:pointer;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff;font-weight:700}
+input[type=range]{width:200px;accent-color:var(--accent);min-height:40px}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line2);background:var(--card);color:var(--ink2);border-radius:8px;padding:0 14px;min-height:40px;cursor:pointer}
+.btn:hover{border-color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.kpi .k-l{font-size:14px;color:var(--muted)}
+.kpi .k-v{font-size:40px;font-weight:700;line-height:1.1;color:var(--ink2)}
+.kpi .k-s{font-size:13px;color:var(--muted2)}
+.kpi.hi{background:var(--accent-soft);border:2px solid var(--accent-line);padding:17px 19px}
+.kpi.hi .k-l,.kpi.hi .k-v,.kpi.hi .k-s{color:var(--accent-ink)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px}
+h2{margin:0;font-size:20px;font-weight:700}
+.unit{font-size:13px;color:var(--muted2)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:3px;border-radius:2px;display:inline-block}
+.sw.dash{background:repeating-linear-gradient(90deg,var(--kospi) 0 5px,transparent 5px 9px)!important}
+.chart-box{position:relative;width:100%}
+.chart-box svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.tip{position:absolute;top:8px;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;line-height:1.55;padding:8px 11px;border-radius:8px;white-space:nowrap;transform:translateX(-50%)}
+.tip b{font-weight:700}
+.note{margin:0;font-size:14px;line-height:1.6;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.signal{background:var(--accent-soft);border-color:transparent}
+.signal h2{color:var(--accent-ink)}
+.signal p{margin:0;font-size:15px;line-height:1.7;color:#4A2410}
+.signal .big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0}
+.signal .big div{background:#fff;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.signal .big span{font-size:12px;color:var(--accent-ink)}
+.signal .big strong{font-size:22px;color:var(--accent-ink)}
+.signal .fine{font-size:12.5px;color:#6E3A1E}
+.table-box{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:13px}
+.pos{color:#B3401A}.neg{color:#1F5FA8}
+.why h2{font-family:var(--serif);font-size:26px}
+.reasons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin-top:14px}
+.reason{display:flex;gap:14px}
+.reason .n{font-size:26px;font-weight:900;color:var(--kospi);line-height:1.2;min-width:24px}
+.reason .t{display:flex;flex-direction:column;gap:4px}
+.reason .t b{font-size:17px}
+.reason .t span{font-size:15px;line-height:1.55;color:var(--ink2)}
+.reason.full{grid-column:span 2}
+.caution{background:var(--soft);border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.caution b{font-size:17px;color:var(--ink2)}
+.caution span{font-size:15px;line-height:1.6;color:var(--ink2)}
+footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-height:1.6;color:var(--muted2)}
+.error{background:var(--accent-soft);color:var(--accent-ink);border-radius:12px;padding:20px;font-size:16px;line-height:1.6}
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2,.reasons{grid-template-columns:minmax(0,1fr)}
+  .reason.full{grid-column:auto}
+}
+@media (max-width:520px){
+  .wrap{padding:28px 16px}
+  .kpi .k-v{font-size:32px}
+  .signal .big{grid-template-columns:minmax(0,1fr)}
+  input[type=range]{width:100%}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <header>
+    <div class="eyebrow"><span>MARKET DATA DASHBOARD · 주식과 부동산</span><span id="meta"></span></div>
+    <div class="rule"></div>
+    <h1>주가가 먼저 움직이고,<br>집값이 따라온다</h1>
+    <p class="lead" id="lead"></p>
+    <div class="status" id="status"></div>
+  </header>
+
+  <section class="controls" aria-label="분석 설정">
+    <div class="ctl">
+      <span class="ctl-label" id="periodLabel">분석 시작</span>
+      <div class="seg" role="group" aria-labelledby="periodLabel" id="periodSeg"></div>
+    </div>
+    <div class="ctl">
+      <label class="ctl-label" for="lag">차트 시차 <b id="lagVal"></b></label>
+      <input type="range" id="lag" min="0" max="12" step="1">
+      <button class="btn" id="bestBtn" type="button">최고 상관 시차로</button>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="시차별 상관계수 요약"></section>
+
+  <section class="panel">
+    <div class="panel-head"><h2 id="chartTitle"></h2><span class="unit">12개월 로그 차분 ×100 (≈ 1년 변화율 %)</span></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--apt)"></i>서울 아파트 매매가격 (오른쪽 축)</span>
+      <span><i class="sw" style="background:var(--kospi)"></i><span id="legK">KOSPI (왼쪽 축)</span></span>
+      <span><i class="sw dash"></i>아파트 데이터보다 앞선 구간</span>
+    </div>
+    <div class="chart-box" id="chartBox">
+      <svg id="lineChart" viewBox="0 0 1000 440" role="img" aria-label="서울 아파트 가격과 시차를 둔 KOSPI의 1년 변화율 비교 차트"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="note" id="chartNote"></p>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="panel-head"><h2>시차별 상관계수</h2><span class="unit">KOSPI가 N개월 앞설 때</span></div>
+      <svg id="barChart" viewBox="0 0 600 300" role="img" aria-label="0~12개월 시차별 상관계수 막대 차트" style="width:100%;height:auto;display:block"></svg>
+    </section>
+    <section class="panel signal" aria-live="polite">
+      <h2>지금 이 지표가 말하는 것</h2>
+      <div id="signal"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>최근 12개월 데이터</h2><span class="unit">1년 변화율 = 12개월 로그 차분 ×100</span></div>
+    <div class="table-box"><table id="recent"></table></div>
+  </section>
+
+  <section class="why">
+    <h2>왜 주가가 먼저 움직일까</h2>
+    <div class="reasons">
+      <div class="reason"><span class="n">1</span><div class="t"><b>가격이 정해지는 속도가 다르다</b><span>주식은 매일 거래돼 금리·경기 기대가 바로 반영된다. 집은 거래가 드물고 집주인이 호가를 쉽게 내리거나 올리지 않아, 같은 소식이 천천히 가격에 반영된다.</span></div></div>
+      <div class="reason"><span class="n">2</span><div class="t"><b>주식으로 번 돈이 집으로 간다</b><span>주가가 오르면 가계 자산이 늘고, 그 차익이 몇 달 뒤 계약금·잔금 같은 주택 매수 자금이 된다(자산 효과).</span></div></div>
+      <div class="reason"><span class="n">3</span><div class="t"><b>같은 금리·유동성에 반응하는 속도</b><span>금리가 내리거나 돈이 풀리면 주식시장은 즉시 움직이지만, 주택 수요는 대출 심사와 규제를 거쳐 늦게 살아난다.</span></div></div>
+      <div class="reason"><span class="n">4</span><div class="t"><b>심리가 옮겨붙는다</b><span>주가 상승은 소비자심리와 주택가격 전망을 끌어올리고, 늘어난 매수 문의가 시차를 두고 거래와 가격으로 이어진다.</span></div></div>
+      <div class="reason full"><span class="n">5</span><div class="t"><b>거래와 통계 구조상의 지연</b><span>계약부터 잔금까지 보통 2~3개월이 걸리고, KB 지수는 시세를 모아 매끄럽게 만든 값이라 실제 시장보다 늦게 꺾인다.</span></div></div>
+    </div>
+  </section>
+
+  <section class="caution">
+    <b>읽을 때 주의할 점</b>
+    <span id="caution"></span>
+  </section>
+
+  <footer>자료: 한국은행 ECOS (KB 주택매매가격지수 서울 아파트 901Y062/P63ACA · KOSPI 월말 종가 901Y014/1070000). 상관계수는 두 지수의 12개월 로그 차분으로 계산. 데이터는 매일 자동으로 새로 받아 옵니다. 투자 권유가 아닌 참고 자료.</footer>
+</main>
+<script src="data.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
