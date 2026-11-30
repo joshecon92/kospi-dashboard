@@ -75,6 +75,30 @@ try {
 }
 catch { Write-Log "ERR ECOS: $($_.Exception.Message)"; $failed++ }
 
+# Yahoo Finance daily closes for ^IXIC after $afterDate (unofficial endpoint; used only to
+# fill the 1-2 most recent sessions FRED has not published yet). Skips a session still open.
+function Get-YahooTail($afterDate) {
+    $res = Invoke-RestMethod -Uri 'https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range=1mo&interval=1d' `
+        -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' -TimeoutSec 30
+    $r = $res.chart.result[0]
+    if (-not $r) { throw 'empty Yahoo response' }
+    $off   = [long]$r.meta.gmtoffset
+    $start = [long]$r.meta.currentTradingPeriod.regular.start
+    $end   = [long]$r.meta.currentTradingPeriod.regular.end
+    $now   = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $openDay = [DateTimeOffset]::FromUnixTimeSeconds($start + $off).ToString('yyyy-MM-dd')
+    $ts = @($r.timestamp); $cl = @($r.indicators.quote[0].close)
+    $out = @()
+    for ($i = 0; $i -lt $ts.Count; $i++) {
+        if ($null -eq $cl[$i]) { continue }
+        $d = [DateTimeOffset]::FromUnixTimeSeconds([long]$ts[$i] + $off).ToString('yyyy-MM-dd')
+        if ($d -le $afterDate) { continue }
+        if ($d -eq $openDay -and $now -lt $end) { continue }   # today's session not closed yet
+        $out += , @($d, [double]$cl[$i])
+    }
+    return , $out
+}
+
 # ---------------- FRED ----------------
 try {
     $key = Get-Key 'FRED_API_KEY' 'fred_key.txt'
@@ -82,22 +106,35 @@ try {
         @('2017-12-01', '2018-12-31'),
         @('2025-12-01', (Get-Date).ToString('yyyy-MM-dd'))
     )
+    $yahooDates = @()
     $parts = foreach ($s in 'NASDAQCOM', 'DGS10', 'DFEDTARU', 'DCOILWTICO') {
+        $lastDate = ''
         $rows = foreach ($w in $windows) {
             $url = "https://api.stlouisfed.org/fred/series/observations?series_id=$s&api_key=$key&file_type=json&observation_start=$($w[0])&observation_end=$($w[1])"
             $res = Invoke-Json $url "FRED $s"
             foreach ($o in $res.observations) {
                 $v = 0.0
                 if ($o.date -match '^\d{4}-\d{2}-\d{2}$' -and [double]::TryParse([string]$o.value, [Globalization.NumberStyles]::Float, $inv, [ref]$v)) {
+                    $lastDate = $o.date
                     '["{0}",{1}]' -f $o.date, (Format-Num $v)
                 }
             }
         }
         if (@($rows).Count -lt 50) { throw "Too few rows for $s" }
+        if ($s -eq 'NASDAQCOM') {
+            try {
+                foreach ($y in (Get-YahooTail $lastDate)) {
+                    $rows = @($rows) + ('["{0}",{1}]' -f $y[0], (Format-Num $y[1]))
+                    $yahooDates += $y[0]
+                }
+            }
+            catch { Write-Log "WARN Yahoo tail skipped: $($_.Exception.Message)" }
+        }
         '"{0}":[{1}]' -f $s, ($rows -join ',')
     }
-    Save-Js 'data-nasdaq.js' "window.NASDAQ_DATA = {`"updatedAt`":`"$stamp`",`"series`":{$($parts -join ',')}};`n"
-    Write-Log 'OK  data-nasdaq.js (FRED)'
+    $yd = ($yahooDates | ForEach-Object { '"' + $_ + '"' }) -join ','
+    Save-Js 'data-nasdaq.js' "window.NASDAQ_DATA = {`"updatedAt`":`"$stamp`",`"yahooDates`":[$yd],`"series`":{$($parts -join ',')}};`n"
+    Write-Log "OK  data-nasdaq.js (FRED$(if ($yahooDates.Count) { ' + Yahoo ' + ($yahooDates -join ',') }))"
 }
 catch { Write-Log "ERR FRED: $($_.Exception.Message)"; $failed++ }
 

@@ -101,6 +101,8 @@
     setText('nq-meta', ymd(last2.d) + ' 종가 기준');
     var upd = new Date(D.updatedAt), st = $('nq-status');
     var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) + ' · 최신 나스닥 종가 ' + ymd(last2.d) + ' ' + num(last2.v, 2);
+    var yd = Array.isArray(D.yahooDates) ? D.yahooDates.filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }) : [];
+    if (yd.length) txt += ' (' + yd.map(md).join(', ') + ' 종가는 Yahoo Finance 잠정치, FRED 발표 후 자동 교체)';
     var days = isNaN(upd) ? 99 : (Date.now() - upd.getTime()) / 864e5;
     if (days > 3) { st.className = 'status warn'; txt += ' — 업데이트가 ' + Math.floor(days) + '일째 없습니다. 자동 갱신 상태를 확인하세요.'; }
     st.textContent = txt;
