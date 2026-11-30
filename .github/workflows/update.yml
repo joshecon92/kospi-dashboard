@@ -1,4 +1,4 @@
-name: Update ECOS data and deploy
+name: Update data and deploy
 
 on:
   schedule:
@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write   # commit data.js when a new month arrives (keeps the schedule alive)
+  contents: write   # commit data files when new data arrives (keeps the schedule alive)
   pages: write
   id-token: write
 
@@ -25,37 +25,61 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Fetch ECOS data
+      # ECOS and FRED are fetched independently; if one source fails the
+      # last committed file for it is deployed and the run shows a warning.
+      - name: Fetch ECOS + FRED data
+        id: fetch
+        continue-on-error: true
         shell: pwsh
         env:
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: ./update.ps1
 
-      - name: Commit data.js when the data itself changed
+      - name: Commit data files when the data itself changed
         shell: pwsh
         run: |
           $strip = { param($s) ($s -replace '"updatedAt":"[^"]*",', '').Trim() }
-          $old = ''
-          git cat-file -e HEAD:data.js 2>$null
-          if ($LASTEXITCODE -eq 0) { $old = (git show HEAD:data.js) -join "`n" }
-          $new = Get-Content data.js -Raw
-          if ((& $strip $old) -ne (& $strip $new)) {
+          $changed = @()
+          foreach ($f in 'data.js', 'data-nasdaq.js') {
+            if (-not (Test-Path $f)) { continue }
+            $old = ''
+            git cat-file -e "HEAD:$f" 2>$null
+            if ($LASTEXITCODE -eq 0) { $old = (git show "HEAD:$f") -join "`n" }
+            if ((& $strip $old) -ne (& $strip (Get-Content $f -Raw))) { $changed += $f }
+          }
+          if ($changed.Count) {
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add data.js
-            git commit -m 'Update ECOS data'
+            git add $changed
+            git commit -m "Update data: $($changed -join ', ')"
             git push
-          } else { Write-Host 'No new data months' }
+          } else { Write-Host 'No new data' }
           exit 0
 
       - name: Build site
         run: |
           mkdir _site
-          cp index.html dashboard.js data.js _site/
+          for f in index.html dashboard.js data.js nasdaq.js data-nasdaq.js; do
+            [ -f "$f" ] && cp "$f" _site/
+          done
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+
+      # deploy-pages sometimes cannot see the just-uploaded artifact; retry once.
       - id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - name: Report fetch failure
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::warning::One data source failed to refresh; the previous data was deployed."
+          exit 1

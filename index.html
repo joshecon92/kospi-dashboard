@@ -96,6 +96,52 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 .tabs a:hover{color:#FFFFFF}
 .tabs a[aria-current="page"]{color:#FFFFFF;font-weight:700;border-bottom-color:var(--accent-line)}
 .tabs a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
+/* ---- nasdaq parallel ---- */
+#post-nasdaq-parallel{--c18:#C2410C;--c26:#6D28D9}
+.c18{color:var(--c18)}.c26{color:var(--c26)}
+.nq-years{display:flex;align-items:baseline;gap:16px;font-family:var(--serif);font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.1;margin-top:10px}
+.nq-years .vs{font-size:.55em;color:var(--muted2)}
+.formula{border:1px solid var(--line2);border-radius:12px;background:var(--card);padding:14px 18px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;font-size:clamp(16px,2.2vw,20px);font-weight:700}
+.formula .op{color:var(--muted2)}
+.formula .hot{color:#B91C1C}
+.kpi.k18{border-top:5px solid var(--c18)}.kpi.k26{border-top:5px solid var(--c26)}
+.kpi.k18 .k-v{color:var(--c18)}.kpi.k26 .k-v{color:var(--c26)}
+.yr{gap:18px}
+.yr18{border-top:6px solid var(--c18)}.yr26{border-top:6px solid var(--c26)}
+.yr-tag{font-family:var(--serif);font-weight:900;font-size:36px;line-height:1}
+.blk{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+.blk-h{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+.rates{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.rate{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:10px}
+.rate .d{color:var(--muted)}
+.rate .bar{height:12px;border-radius:2px}
+.rate .v{text-align:right;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--muted2)}
+.line{font-size:16px;line-height:1.5}
+.ev{font-family:var(--serif);font-weight:900;font-size:24px;line-height:1.3}
+.who{font-size:16px}.who span{color:var(--muted2)}
+.blk ul{margin:0;padding-left:20px;font-size:15px;line-height:1.6;color:var(--ink2)}
+.dd{font-family:var(--serif);font-weight:900;font-size:52px;line-height:1.1}
+.parallels h2{font-family:var(--serif);font-size:26px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.pcard .ph{display:flex;align-items:baseline;gap:10px}
+.pcard .pn{font-family:var(--serif);font-weight:900;font-size:26px;color:#C9C5BA}
+.pcard .pt{font-weight:700;font-size:18px}
+.prow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:15px;line-height:1.5;color:var(--ink2)}
+.prow b{font-weight:900}
+.ending{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.ending>div{padding:24px 26px;display:flex;flex-direction:column;gap:8px}
+.ending>div:first-child{border-right:2px solid var(--ink);background:var(--card)}
+.ending>div:last-child{background:var(--c26);color:#fff}
+.ending .el{font-size:13px;font-weight:700;letter-spacing:.14em}
+.ending .et{font-family:var(--serif);font-weight:900;font-size:32px;line-height:1.2}
+.ending .es{font-size:16px;line-height:1.55}
+.formula-note{background:#ECEAE3;border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:8px}
+.formula-note b{font-size:13px;letter-spacing:.14em;color:var(--muted)}
+.formula-note p{margin:0;font-size:16px;line-height:1.7;color:var(--ink2)}
+@media (max-width:900px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.pgrid,.ending{grid-template-columns:minmax(0,1fr)}.ending>div:first-child{border-right:0;border-bottom:2px solid var(--ink)}}
 .soon{background:var(--card);border:1px dashed var(--line2);border-radius:12px;padding:48px 24px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .soon b{font-size:20px}
 .soon span{font-size:15px;color:var(--muted2)}
@@ -203,16 +249,112 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 </section>
 
 <section class="post" id="post-nasdaq-parallel" data-title="나스닥 평행이론" hidden>
-  <div class="wrap">
+  <div class="wrap" id="nq-app">
     <header>
-      <div class="eyebrow"><span>MARKET DATA NOTE · 나스닥</span><span>준비 중</span></div>
+      <div class="eyebrow"><span>NASDAQ PARALLEL · 평행이론</span><span id="nq-meta"></span></div>
       <div class="rule"></div>
-      <h1>나스닥 평행이론</h1>
+      <h1>8년 만의 데자뷔</h1>
+      <div class="nq-years"><span class="c18">2018</span><span class="vs">vs</span><span class="c26">2026</span></div>
+      <p class="lead">금리는 오르고, 중국발 번개가 쳤고, 나스닥은 꺾였다. 두 해의 차트가 겹쳐 보이는 6가지 이유.</p>
+      <div class="status" id="nq-status"></div>
     </header>
-    <div class="soon">
-      <b>준비 중인 글입니다</b>
-      <span>곧 이 자리에 대시보드가 올라옵니다.</span>
+
+    <div class="formula"><span>① 금리 상승기</span><span class="op">+</span><span>② 중국발 기술주 쇼크</span><span class="op">→</span><span class="hot">나스닥 급락</span></div>
+
+    <section class="kpis" id="nq-kpis" aria-label="핵심 수치"></section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>연초 = 100으로 맞춘 나스닥 경로</h2><span class="unit">나스닥 종합지수 종가 · 매일 자동 갱신</span></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--c18)"></i>2018 나스닥</span>
+        <span><i class="sw" style="background:var(--c26)"></i>2026 나스닥</span>
+        <span><i class="sw" style="background:#F6DCDC;height:10px"></i>10월 금리 급등</span>
+      </div>
+      <div class="chart-box">
+        <svg id="nq-chart" viewBox="0 0 1000 480" role="img" aria-label="2018년과 2026년 나스닥 경로를 연초 100 기준으로 겹친 차트"></svg>
+        <div class="tip" id="nq-tip" hidden></div>
+      </div>
+      <p class="note" id="nq-note"></p>
+    </section>
+
+    <div class="grid2">
+      <section class="panel yr yr18">
+        <div class="yr-tag c18">2018</div>
+        <div class="blk">
+          <div class="blk-h">① 금리 상승기 · 인상 사이클의 막바지</div>
+          <div class="rates" id="nq-rates-2018"></div>
+          <div class="sub" id="nq-ratesub-2018"></div>
+          <div class="line">10년물 <b id="nq-10y-2018"></b></div>
+        </div>
+        <div class="blk">
+          <div class="blk-h">② 중국발 쇼크 · 12.01</div>
+          <div class="ev">화웨이 CFO 체포</div>
+          <div class="who"><b>멍완저우</b> <span>· 화웨이 CFO</span></div>
+          <ul><li>대이란 제재 위반(은행 사기) 혐의</li><li>5G 통신장비 패권 경쟁이 배경</li></ul>
+        </div>
+        <div class="blk">
+          <span class="sub" id="nq-ddl-2018"></span>
+          <span class="dd c18" id="nq-dd-2018"></span>
+          <span class="sub">바닥 탈출: 2019.1.4 파월 “인내심” 발언</span>
+        </div>
+      </section>
+      <section class="panel yr yr26">
+        <div class="yr-tag c26">2026</div>
+        <div class="blk">
+          <div class="blk-h">① 금리 상승기 · 인하 후 재인상의 초입</div>
+          <div class="rates" id="nq-rates-2026"></div>
+          <div class="sub" id="nq-ratesub-2026"></div>
+          <div class="line">10년물 <b id="nq-10y-2026"></b></div>
+        </div>
+        <div class="blk">
+          <div class="blk-h">② 중국발 쇼크 · 11.12</div>
+          <div class="ev">엔비디아 CEO 사임</div>
+          <div class="who"><b>젠슨 황</b> <span>· 엔비디아 CEO (11.23 복귀)</span></div>
+          <ul><li>中 정보기관 연계 의혹 인물과의 관계</li><li>칩 中 우회 반출 의혹(본인 관여 미확인)</li></ul>
+        </div>
+        <div class="blk">
+          <span class="sub" id="nq-ddl-2026"></span>
+          <span class="dd c26" id="nq-dd-2026"></span>
+          <span class="sub">관전 포인트: 12월 FOMC의 방향</span>
+        </div>
+      </section>
     </div>
+
+    <section class="parallels">
+      <h2>6개의 평행선</h2>
+      <div class="pgrid">
+        <div class="pcard"><div class="ph"><span class="pn">01</span><span class="pt">금리 상승기</span></div>
+          <div class="prow"><b class="c18">18</b><span id="nq-p1-2018"></span></div>
+          <div class="prow"><b class="c26">26</b><span id="nq-p1-2026"></span></div></div>
+        <div class="pcard"><div class="ph"><span class="pn">02</span><span class="pt">중국발 쇼크</span></div>
+          <div class="prow"><b class="c18">18</b><span>멍완저우<br>화웨이 CFO 체포</span></div>
+          <div class="prow"><b class="c26">26</b><span>젠슨 황<br>엔비디아 CEO 사임</span></div></div>
+        <div class="pcard"><div class="ph"><span class="pn">03</span><span class="pt">트럼프 × 중간선거</span></div>
+          <div class="prow"><b class="c18">18</b><span>2018.11.6 중간선거</span></div>
+          <div class="prow"><b class="c26">26</b><span>2026.11.3 중간선거</span></div></div>
+        <div class="pcard"><div class="ph"><span class="pn">04</span><span class="pt">이익↑ 주가↓</span></div>
+          <div class="prow"><b class="c18">18</b><span>선행 PER 18.6 → 13.5배</span></div>
+          <div class="prow"><b class="c26">26</b><span>선행 EPS +33.6%<br>PER 22.2 → 16.6배</span></div></div>
+        <div class="pcard"><div class="ph"><span class="pn">05</span><span class="pt">주도주 균열</span></div>
+          <div class="prow"><b class="c18">18</b><span>FAANG · 엔비디아<br>암호화폐 재고 쇼크</span></div>
+          <div class="prow"><b class="c26">26</b><span>AI주 · 엔비디아<br>AI 거래 의구심</span></div></div>
+        <div class="pcard"><div class="ph"><span class="pn">06</span><span class="pt">유가 급락</span></div>
+          <div class="prow"><b class="c18">18</b><span id="nq-p6-2018"></span></div>
+          <div class="prow"><b class="c26">26</b><span id="nq-p6-2026"></span></div></div>
+      </div>
+    </section>
+
+    <div class="ending">
+      <div><span class="el c18">2018년의 결말</span><span class="et">연준의 U턴</span><span class="es">2019.1.4 파월 “인내심” 발언 → 바닥 탈출</span></div>
+      <div><span class="el">2026년의 결말은?</span><span class="et">12월 FOMC</span><span class="es">금리는 더 높고 물가는 남았다. 이번에도 U턴할 여유가 있을까?</span></div>
+    </div>
+
+    <div class="formula-note">
+      <b>같은 공식, 다른 조건</b>
+      <p>두 해 모두 하락은 10월 금리 급등에서 시작됐고, 중국 이슈는 그 위에 얹힌 촉매였다. 2018년은 연준이 방향을 틀자 바닥이 왔다. 2026년은 금리 수준이 훨씬 높고 인플레이션이 남아 있어, 연준이 같은 선택을 할 여유가 있는지가 관건이다.</p>
+    </div>
+
+    <footer>자료: FRED(NASDAQCOM, DGS10, DFEDTARU, DCOILWTICO) — 차트·낙폭·금리·10년물·유가는 매일 자동 갱신. 사건·선행 PER·주도주 등 나머지 내용은 2026.11.24 기준 고정(Federal Reserve, FactSet, EIA, NVIDIA 8-K, 언론 보도 종합). 선행 PER은 FactSet 주간치 기반 근사. 젠슨 황의 불법행위 관여는 확인되지 않음. 투자 권유가 아닌 참고 자료.</footer>
   </div>
 </section>
 </main>
@@ -238,5 +380,7 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 </script>
 <script src="data.js"></script>
 <script src="dashboard.js"></script>
+<script src="data-nasdaq.js"></script>
+<script src="nasdaq.js"></script>
 </body>
 </html>
