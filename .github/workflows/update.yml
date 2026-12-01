@@ -42,7 +42,7 @@ jobs:
         run: |
           $strip = { param($s) ($s -replace '"updatedAt":"[^"]*",', '').Trim() }
           $changed = @()
-          foreach ($f in 'data.js', 'data-nasdaq.js') {
+          foreach ($f in 'data.js', 'data-nasdaq.js', 'data-housing.js') {
             if (-not (Test-Path $f)) { continue }
             $old = ''
             git cat-file -e "HEAD:$f" 2>$null
@@ -61,7 +61,7 @@ jobs:
       - name: Build site
         run: |
           mkdir _site
-          for f in index.html dashboard.js data.js nasdaq.js data-nasdaq.js; do
+          for f in index.html dashboard.js data.js nasdaq.js data-nasdaq.js housing.js data-housing.js; do
             [ -f "$f" ] && cp "$f" _site/
           done
 

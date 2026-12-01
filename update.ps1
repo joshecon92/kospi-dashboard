@@ -138,4 +138,61 @@ try {
 }
 catch { Write-Log "ERR FRED: $($_.Exception.Message)"; $failed++ }
 
+# ---------------- KB (monthly apartment sale price index) ----------------
+# KB Land data hub endpoint (no key). Korean query/JSON names are kept percent-encoded so
+# this file stays ASCII (Windows PowerShell 5.1 misreads non-ASCII in BOM-less scripts).
+function U($s) { [uri]::UnescapeDataString($s) }
+$KB_Q   = '%EC%9B%94%EA%B0%84%EC%A3%BC%EA%B0%84%EA%B5%AC%EB%B6%84%EC%BD%94%EB%93%9C=01&%EB%A7%A4%EB%AC%BC%EC%A2%85%EB%B3%84%EA%B5%AC%EB%B6%84=01&%EB%A7%A4%EB%A7%A4%EC%A0%84%EC%84%B8%EC%BD%94%EB%93%9C=01'
+$KB_PER = '%EA%B8%B0%EA%B0%84'                                       # period (years)
+$KB_REG = '%EC%A7%80%EC%97%AD%EC%BD%94%EB%93%9C'                     # region code
+$K_LIST = U '%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A6%AC%EC%8A%A4%ED%8A%B8'   # data list
+$K_DATE = U '%EB%82%A0%EC%A7%9C%EB%A6%AC%EC%8A%A4%ED%8A%B8'           # date list
+$K_UPD  = U '%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%EC%9D%BC%EC%9E%90'   # update date
+$K_CODE = U '%EC%A7%80%EC%97%AD%EC%BD%94%EB%93%9C'                   # region code
+
+function Get-KB($region) {
+    $url = "https://data-api.kbland.kr/bfmstat/weekMnthlyHuseTrnd/priceIndex?$KB_Q&$KB_PER=27"
+    if ($region) { $url += "&$KB_REG=$region" }
+    for ($try = 1; $try -le 3; $try++) {
+        try {
+            $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 90 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+            $text = [Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray())
+            $j = $text | ConvertFrom-Json
+            if (-not $j.dataBody.data) { throw 'empty KB response' }
+            return $j.dataBody.data
+        }
+        catch {
+            if ($try -eq 3) { throw "KB request failed ($region): $($_.Exception.Message)" }
+            Start-Sleep -Seconds 5
+        }
+    }
+}
+
+try {
+    $want = @('0000000000', '1100000000', '1T0000', '2B0000', '4A0000', '4100000000', '2800000000', '4129000000')
+    $dates = $null; $kbUpd = ''; $series = [ordered]@{}
+    foreach ($reg in @($null, '1A0000', '1B0000', '4100000000')) {
+        $d = Get-KB $reg
+        $dl = @($d.$K_DATE)
+        if (-not $dates) { $dates = $dl; $kbUpd = [string]$d.$K_UPD }
+        elseif ($dl[-1] -ne $dates[-1] -or $dl.Count -ne $dates.Count) { throw "KB date lists differ ($reg)" }
+        foreach ($row in $d.$K_LIST) {
+            $code = [string]$row.$K_CODE
+            $isGu = ($reg -eq '1A0000' -or $reg -eq '1B0000')
+            if (-not ($isGu -or $want -contains $code)) { continue }
+            $vals = @($row.dataList)[0..($dates.Count - 1)] | ForEach-Object {
+                $v = 0.0
+                if ($null -ne $_ -and [double]::TryParse([string]$_, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) { [Math]::Round($v, 4).ToString('R', $inv) } else { 'null' }
+            }
+            $series[$code] = '[' + ($vals -join ',') + ']'
+        }
+    }
+    if ($series.Count -lt 33) { throw "KB returned only $($series.Count) series" }
+    $dj = ($dates | ForEach-Object { '"' + $_ + '"' }) -join ','
+    $sj = ($series.Keys | ForEach-Object { '"' + $_ + '":' + $series[$_] }) -join ','
+    Save-Js 'data-housing.js' "window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$kbUpd`",`"dates`":[$dj],`"series`":{$sj}};`n"
+    Write-Log "OK  data-housing.js (KB, $($series.Count) series, to $($dates[-1]))"
+}
+catch { Write-Log "ERR KB: $($_.Exception.Message)"; $failed++ }
+
 if ($failed -gt 0) { exit 1 } else { exit 0 }

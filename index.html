@@ -142,6 +142,20 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 .formula-note p{margin:0;font-size:16px;line-height:1.7;color:var(--ink2)}
 @media (max-width:900px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.pgrid,.ending{grid-template-columns:minmax(0,1fr)}.ending>div:first-child{border-right:0;border-bottom:2px solid var(--ink)}}
+/* ---- housing ---- */
+#hs-kpi-region{grid-template-columns:repeat(6,minmax(0,1fr))}
+#hs-kpi-seoul{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){#hs-kpi-region,#hs-kpi-seoul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:20px;background:var(--card);color:var(--muted2);cursor:pointer}
+.chips button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink2);font-weight:700}
+.chips button[aria-pressed="false"] .sw{opacity:.3}
+.sub-h{font-size:15px;font-weight:700;color:var(--ink2);margin:6px 0 0}
+.kpi-label{font-size:14px;font-weight:700;color:var(--muted);margin:0 0 -14px}
+.notes{display:flex;flex-direction:column;gap:14px}
+.notes h3{margin:0;font-size:17px}
+.notes p,.notes li{margin:0;font-size:15px;line-height:1.7;color:var(--ink2)}
+.notes ul{margin:0;padding-left:20px}
 .soon{background:var(--card);border:1px dashed var(--line2);border-radius:12px;padding:48px 24px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .soon b{font-size:20px}
 .soon span{font-size:15px;color:var(--muted2)}
@@ -170,6 +184,7 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
     <nav class="tabs" aria-label="테마">
       <a href="#kospi-apt">KOSPI → 서울 아파트</a>
       <a href="#nasdaq-parallel">나스닥 평행이론</a>
+      <a href="#housing">주택가격동향</a>
     </nav>
   </div>
 </header>
@@ -357,6 +372,94 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
     <footer>자료: FRED(NASDAQCOM, DGS10, DFEDTARU, DCOILWTICO) — 차트·낙폭·금리·10년물·유가는 매일 자동 갱신(FRED 미발표 최근 거래일 나스닥 종가는 Yahoo Finance로 보완). 사건·선행 PER·주도주 등 나머지 내용은 2026.11.24 기준 고정(Federal Reserve, FactSet, EIA, NVIDIA 8-K, 언론 보도 종합). 선행 PER은 FactSet 주간치 기반 근사. 젠슨 황의 불법행위 관여는 확인되지 않음. 투자 권유가 아닌 참고 자료.</footer>
   </div>
 </section>
+
+<section class="post" id="post-housing" data-title="주택가격동향" hidden>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow"><span>HOUSING PRICE TRENDS · KB 월간 아파트 매매가격지수</span><span id="hs-meta"></span></div>
+      <div class="rule"></div>
+      <h1>서울이 먼저 오르고,<br>서울에선 강남이 먼저 움직인다</h1>
+      <p class="lead">아파트 매매가격 상승률(전년 동월 대비)로 본 지역 간 시차. 상승 국면의 전환점마다 서울이 경기·인천보다, 강남3구가 서울 다른 지역보다 먼저 움직였다.</p>
+      <div class="status" id="hs-status"></div>
+    </header>
+
+    <section class="controls" aria-label="기간 설정">
+      <div class="ctl">
+        <span class="ctl-label" id="hs-period-label">그래프 시작</span>
+        <div class="seg" role="group" aria-labelledby="hs-period-label" id="hs-period"></div>
+      </div>
+    </section>
+
+    <p class="kpi-label">지역별 · 전년 동월 대비</p>
+    <section class="kpis" id="hs-kpi-region" aria-label="지역별 상승률"></section>
+    <p class="kpi-label">서울 권역별 · 전년 동월 대비</p>
+    <section class="kpis" id="hs-kpi-seoul" aria-label="서울 권역별 상승률"></section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>① 서울의 선행성 — 서울 vs 수도권·과천·지방</h2><span class="unit">전년 동월 대비 상승률(%)</span></div>
+      <div class="chips" id="hs-chips-region" aria-label="표시할 지역"></div>
+      <div class="chart-box">
+        <svg id="hs-line-region" viewBox="0 0 1000 420" role="img" aria-label="서울과 다른 지역의 아파트 매매가격 상승률 추이"></svg>
+        <div class="tip" id="hs-tip-region" hidden></div>
+      </div>
+      <p class="sub-h">교차상관 — 서울을 몇 개월 늦게 따라갈 때 가장 비슷한가</p>
+      <svg id="hs-xc-region" viewBox="0 0 1000 300" role="img" aria-label="서울 대비 시차별 상관계수" style="width:100%;height:auto;display:block"></svg>
+      <p class="note" id="hs-xc-region-note"></p>
+      <p class="sub-h">상승 전환 시점</p>
+      <div class="table-box"><table id="hs-turn-region"></table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>② 강남의 선행성 — 강남3구 vs 마용성·노도강·그 외</h2><span class="unit">전년 동월 대비 상승률(%)</span></div>
+      <div class="chips" id="hs-chips-seoul" aria-label="표시할 권역"></div>
+      <div class="chart-box">
+        <svg id="hs-line-seoul" viewBox="0 0 1000 420" role="img" aria-label="강남3구와 서울 다른 권역의 아파트 매매가격 상승률 추이"></svg>
+        <div class="tip" id="hs-tip-seoul" hidden></div>
+      </div>
+      <p class="sub-h">교차상관 — 강남3구를 몇 개월 늦게 따라갈 때 가장 비슷한가</p>
+      <svg id="hs-xc-seoul" viewBox="0 0 1000 300" role="img" aria-label="강남3구 대비 시차별 상관계수" style="width:100%;height:auto;display:block"></svg>
+      <p class="note" id="hs-xc-seoul-note"></p>
+      <p class="sub-h">상승 전환 시점</p>
+      <div class="table-box"><table id="hs-turn-seoul"></table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 id="hs-mom-title">강남3구 전월 대비 상승률</h2><span class="unit">단위: 전월 대비 %, 평균은 세 구의 단순평균</span></div>
+      <div class="table-box"><table id="hs-mom"></table></div>
+    </section>
+
+    <section class="panel notes">
+      <h2>분석 노트</h2>
+      <div>
+        <h3>서울 vs 다른 지역 — 시기에 따라 달랐다</h3>
+        <ul>
+          <li>2000~2008년: 경기는 서울과 같은 달에 움직였고, 지방은 서울과 반대로 움직이는 경우가 많았다.</li>
+          <li>2009~2016년: 서울은 떨어지고 지방은 크게 오르며 따로 움직였다. 지방 자체의 공급 사이클 때문이다.</li>
+          <li>2017년 이후: 경기·인천·지방이 서울을 1~4개월 늦게 따라가는 구조가 뚜렷해졌다. 다주택 규제 이후 '똘똘한 한 채' 수요가 서울로 먼저 몰리고, 금리 충격에 서울이 먼저 반응한 영향으로 해석된다.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>서울 안에서는 강남3구가 먼저</h3>
+        <ul>
+          <li>2003년 이후 일관되게 강남3구가 마용성(약 1개월), 그 외 구(약 2개월), 노도강(2~6개월)보다 먼저 움직였다. 반대 방향은 한 번도 없었다.</li>
+          <li>강남에서 멀고 가격대가 낮은 권역일수록 늦게, 덜 비슷하게 움직인다. 강남이 먼저 오르기 시작하고, 외곽은 늦게 따라와 늦게 식는다.</li>
+          <li>과천은 경기 안에서도 강남3구와 비슷하게 움직이는 특수 지역이다.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>읽을 때 주의할 점</h3>
+        <ul>
+          <li>교차상관의 선행 시차는 1~2개월로 짧고, 같은 달과의 상관계수 차이도 작다. 선행성의 주된 근거는 상승 전환·정점 같은 전환점의 시차다.</li>
+          <li>하락기 바닥(2019년, 2023년)은 지역 간 차이가 0~2개월로 거의 동시였다. "서울·강남은 상승기에 먼저 오른다"고 보는 편이 정확하다.</li>
+          <li>2025년 이후 강남권에 집중된 규제 같은 정책 요인이 섞였을 수 있어, 강남3구 둔화를 서울 전체의 선행 신호로 단정하기는 어렵다.</li>
+        </ul>
+      </div>
+      <p class="sub">분석 노트는 2026.12.1 기준 해석이며 고정 문구다. 그래프·표·수치는 KB 발표에 맞춰 자동 갱신된다.</p>
+    </section>
+
+    <footer>자료: KB부동산 데이터허브 월간 아파트 매매가격지수(2026.01=100). 상승률은 지수의 12개월 로그 차분 ×100. 권역 지수(강남3구·마용성·노도강·그 외)는 소속 구 지수의 월간 변동률을 단순평균해 연결한 값. 교차상관은 선택한 시작 시점부터 최신 월까지의 상승률로 계산. 투자 권유가 아닌 참고 자료.</footer>
+  </div>
+</section>
 </main>
 <div class="site-foot">© JOSH WORLD</div>
 <script>
@@ -382,5 +485,7 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 <script src="dashboard.js"></script>
 <script src="data-nasdaq.js"></script>
 <script src="nasdaq.js"></script>
+<script src="data-housing.js"></script>
+<script src="housing.js"></script>
 </body>
 </html>
