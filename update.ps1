@@ -149,6 +149,7 @@ $K_LIST = U '%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A6%AC%EC%8A%A4%ED%8A%B8'   # data li
 $K_DATE = U '%EB%82%A0%EC%A7%9C%EB%A6%AC%EC%8A%A4%ED%8A%B8'           # date list
 $K_UPD  = U '%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%EC%9D%BC%EC%9E%90'   # update date
 $K_CODE = U '%EC%A7%80%EC%97%AD%EC%BD%94%EB%93%9C'                   # region code
+$K_NAME = U '%EC%A7%80%EC%97%AD%EB%AA%85'                            # region name
 
 function Get-KB($region) {
     $url = "https://data-api.kbland.kr/bfmstat/weekMnthlyHuseTrnd/priceIndex?$KB_Q&$KB_PER=27"
@@ -170,16 +171,20 @@ function Get-KB($region) {
 
 try {
     $want = @('0000000000', '1100000000', '1T0000', '2B0000', '4A0000', '4100000000', '2800000000', '4129000000')
-    $dates = $null; $kbUpd = ''; $series = [ordered]@{}
-    foreach ($reg in @($null, '1A0000', '1B0000', '4100000000')) {
+    $dates = $null; $kbUpd = ''; $series = [ordered]@{}; $names = [ordered]@{}
+    # top level + every child of Seoul (gu), Gyeonggi (si/gu) and Incheon (gu/gun)
+    foreach ($reg in @($null, '1A0000', '1B0000', '4100000000', '2800000000')) {
         $d = Get-KB $reg
         $dl = @($d.$K_DATE)
         if (-not $dates) { $dates = $dl; $kbUpd = [string]$d.$K_UPD }
         elseif ($dl[-1] -ne $dates[-1] -or $dl.Count -ne $dates.Count) { throw "KB date lists differ ($reg)" }
         foreach ($row in $d.$K_LIST) {
             $code = [string]$row.$K_CODE
-            $isGu = ($reg -eq '1A0000' -or $reg -eq '1B0000')
-            if (-not ($isGu -or $want -contains $code)) { continue }
+            if ($code -notmatch '^[0-9A-Z]{4,10}$') { continue }
+            if (-not ($reg -or $want -contains $code)) { continue }
+            if ($series.Contains($code)) { continue }
+            $nm = ([string]$row.$K_NAME) -replace '["\\<>]', ''
+            $names[$code] = $nm
             $vals = @($row.dataList)[0..($dates.Count - 1)] | ForEach-Object {
                 $v = 0.0
                 if ($null -ne $_ -and [double]::TryParse([string]$_, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) { [Math]::Round($v, 4).ToString('R', $inv) } else { 'null' }
@@ -187,10 +192,11 @@ try {
             $series[$code] = '[' + ($vals -join ',') + ']'
         }
     }
-    if ($series.Count -lt 33) { throw "KB returned only $($series.Count) series" }
+    if ($series.Count -lt 90) { throw "KB returned only $($series.Count) series" }
     $dj = ($dates | ForEach-Object { '"' + $_ + '"' }) -join ','
     $sj = ($series.Keys | ForEach-Object { '"' + $_ + '":' + $series[$_] }) -join ','
-    Save-Js 'data-housing.js' "window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$kbUpd`",`"dates`":[$dj],`"series`":{$sj}};`n"
+    $nj = ($names.Keys | ForEach-Object { '"' + $_ + '":"' + $names[$_] + '"' }) -join ','
+    Save-Js 'data-housing.js' "window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$kbUpd`",`"dates`":[$dj],`"names`":{$nj},`"series`":{$sj}};`n"
     Write-Log "OK  data-housing.js (KB, $($series.Count) series, to $($dates[-1]))"
 }
 catch { Write-Log "ERR KB: $($_.Exception.Message)"; $failed++ }

@@ -237,25 +237,125 @@
     t.appendChild(body);
   }
 
-  // ---- Gangnam 3 monthly table for the latest year ----
+  // ---- month-on-month table for user-selected Seoul / Gyeonggi / Incheon regions ----
   (function () {
-    var t = $('hs-mom'); clear(t);
-    var yr = D[N - 1].slice(0, 4);
-    $('hs-mom-title').textContent = '강남3구 ' + yr + '년 전월 대비 상승률';
-    var cols = [{ n: '강남3구 평균', g: true }, { n: '강남구', c: '1168000000' }, { n: '서초구', c: '1165000000' }, { n: '송파구', c: '1171000000' }];
-    t.appendChild(el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: '월' })].concat(cols.map(function (c) { return el('th', { scope: 'col', text: c.n }); })))]));
-    var body = el('tbody');
-    for (var i = 1; i < N; i++) {
-      if (D[i].slice(0, 4) !== yr) continue;
-      var cells = cols.map(function (c) {
-        var v;
-        if (c.g) { var s = 0, k = 0; G3.forEach(function (g) { var a = raw(g); if (a[i] && a[i - 1]) { s += 100 * (a[i] / a[i - 1] - 1); k++; } }); v = k ? s / k : null; }
-        else { var a = raw(c.c); v = a[i] && a[i - 1] ? 100 * (a[i] / a[i - 1] - 1) : null; }
-        return el('td', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : '', text: v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2) });
-      });
-      body.appendChild(el('tr', {}, [el('td', { text: Number(D[i].slice(4)) + '월' })].concat(cells)));
+    var NAMES = H.names || {};
+    var codes = Object.keys(H.series).filter(function (c) { return /^[0-9A-Z]{4,10}$/.test(c); });
+    function nm(c) { return typeof NAMES[c] === 'string' && NAMES[c] ? NAMES[c] : c; }
+    function kids(prefix, total) { return codes.filter(function (c) { return c.indexOf(prefix) === 0 && c !== total; }).sort(); }
+    var GROUPS = [
+      { id: 'agg', label: '권역·시도', items: [
+        { key: 'c:1100000000', name: '서울' }, { key: 'c:4100000000', name: '경기' }, { key: 'c:2800000000', name: '인천' },
+        { key: 'c:1T0000', name: '수도권' }, { key: 'g:g3', name: '강남3구 평균' }, { key: 'g:mys', name: '마용성 평균' }, { key: 'g:ndg', name: '노도강 평균' }
+      ] },
+      { id: 'seoul', label: '서울', items: kids('11', '1100000000').map(function (c) { return { key: 'c:' + c, name: nm(c) }; }) },
+      { id: 'gg', label: '경기', items: kids('41', '4100000000').map(function (c) { return { key: 'c:' + c, name: nm(c) }; }) },
+      { id: 'ic', label: '인천', items: kids('28', '2800000000').map(function (c) { return { key: 'c:' + c, name: nm(c) }; }) }
+    ];
+    var GROUP_CODES = { g3: G3, mys: MYS, ndg: NDG };
+    var ITEM = {}; GROUPS.forEach(function (g) { g.items.forEach(function (it) { it.grp = g.label; ITEM[it.key] = it; }); });
+    var MAX = 20, DEFAULT = ['g:g3', 'c:1168000000', 'c:1165000000', 'c:1171000000'];
+    var PRESETS = [
+      { label: '강남3구', keys: ['g:g3', 'c:1168000000', 'c:1165000000', 'c:1171000000'] },
+      { label: '마용성', keys: ['g:mys', 'c:1144000000', 'c:1117000000', 'c:1120000000'] },
+      { label: '노도강', keys: ['g:ndg', 'c:1135000000', 'c:1132000000', 'c:1130500000'] },
+      { label: '서울·경기·인천', keys: ['c:1100000000', 'c:4100000000', 'c:2800000000', 'c:1T0000'] }
+    ];
+    var years = []; D.forEach(function (d) { var y = d.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
+    years = years.slice(-3);
+    var st = { sel: DEFAULT.slice(), tab: 'seoul', year: years[years.length - 1] };
+    try {
+      var saved = JSON.parse(localStorage.getItem('hsMom') || 'null');
+      if (saved && Array.isArray(saved.sel)) st.sel = saved.sel.filter(function (k) { return ITEM[k]; }).slice(0, MAX);
+      if (saved && GROUPS.some(function (g) { return g.id === saved.tab; })) st.tab = saved.tab;
+    } catch (e) { /* defaults */ }
+    if (!st.sel.length) st.sel = DEFAULT.slice();
+    function save() { try { localStorage.setItem('hsMom', JSON.stringify({ sel: st.sel, tab: st.tab })); } catch (e) { /* ignore */ } }
+
+    function mom(key, i) {
+      if (key.indexOf('g:') === 0) {
+        var s = 0, k = 0; (GROUP_CODES[key.slice(2)] || []).forEach(function (c) { var a = raw(c); if (a[i] && a[i - 1]) { s += 100 * (a[i] / a[i - 1] - 1); k++; } });
+        return k ? s / k : null;
+      }
+      var a = raw(key.slice(2)); return a[i] && a[i - 1] ? 100 * (a[i] / a[i - 1] - 1) : null;
     }
-    t.appendChild(body);
+    function shade(v) {
+      if (v == null) return '';
+      var t = Math.min(Math.abs(v) / 1.5, 1) * 0.45;
+      return 'background:' + (v > 0 ? 'rgba(217,98,43,' : 'rgba(42,111,196,') + t.toFixed(3) + ')';
+    }
+
+    function renderYears() {
+      var seg = $('hs-mom-year'); clear(seg);
+      years.forEach(function (y) {
+        var b = el('button', { type: 'button', 'aria-pressed': String(y === st.year), text: y + '년' });
+        b.addEventListener('click', function () { st.year = y; renderYears(); renderTable(); });
+        seg.appendChild(b);
+      });
+    }
+    function renderTabs() {
+      var seg = $('hs-mom-tabs'); clear(seg);
+      GROUPS.forEach(function (g) {
+        var n = g.items.filter(function (it) { return st.sel.indexOf(it.key) >= 0; }).length;
+        var b = el('button', { type: 'button', 'aria-pressed': String(g.id === st.tab), text: g.label + (n ? ' (' + n + ')' : '') });
+        b.addEventListener('click', function () { st.tab = g.id; save(); renderTabs(); renderPicker(); });
+        seg.appendChild(b);
+      });
+    }
+    function toggle(key) {
+      var at = st.sel.indexOf(key);
+      if (at >= 0) st.sel.splice(at, 1);
+      else if (st.sel.length < MAX) st.sel.push(key);
+      else { $('hs-mom-msg').textContent = '최대 ' + MAX + '개 지역까지 선택할 수 있습니다.'; return; }
+      $('hs-mom-msg').textContent = '';
+      save(); renderTabs(); renderPicker(); renderTable();
+    }
+    function renderPicker() {
+      var box = $('hs-mom-pick'); clear(box);
+      var g = GROUPS.filter(function (x) { return x.id === st.tab; })[0];
+      g.items.forEach(function (it) {
+        var b = el('button', { type: 'button', 'aria-pressed': String(st.sel.indexOf(it.key) >= 0), text: it.name });
+        b.addEventListener('click', function () { toggle(it.key); });
+        box.appendChild(b);
+      });
+    }
+    function renderPresets() {
+      var box = $('hs-mom-presets'); clear(box);
+      PRESETS.forEach(function (p) {
+        var b = el('button', { class: 'btn', type: 'button', text: p.label });
+        b.addEventListener('click', function () { st.sel = p.keys.slice(); $('hs-mom-msg').textContent = ''; save(); renderTabs(); renderPicker(); renderTable(); });
+        box.appendChild(b);
+      });
+      var c = el('button', { class: 'btn', type: 'button', text: '선택 지우기' });
+      c.addEventListener('click', function () { st.sel = []; save(); renderTabs(); renderPicker(); renderTable(); });
+      box.appendChild(c);
+    }
+    function renderTable() {
+      var t = $('hs-mom'); clear(t);
+      $('hs-mom-title').textContent = st.year + '년 전월 대비 상승률';
+      var months = []; for (var i = 1; i < N; i++) if (D[i].slice(0, 4) === st.year) months.push(i);
+      if (!st.sel.length) { t.appendChild(el('tbody', {}, [el('tr', {}, [el('td', { text: '위에서 지역을 선택하세요.' })])])); return; }
+      t.appendChild(el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: '지역' })]
+        .concat(months.map(function (i) { return el('th', { scope: 'col', text: Number(D[i].slice(4)) + '월' }); }))
+        .concat([el('th', { scope: 'col', text: '연초 대비' })]))]));
+      var body = el('tbody');
+      st.sel.forEach(function (key) {
+        var it = ITEM[key]; if (!it) return;
+        var cum = 1, ok = false;
+        var cells = months.map(function (i) {
+          var v = mom(key, i);
+          if (v != null) { cum *= 1 + v / 100; ok = true; }
+          return el('td', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : '', style: shade(v), text: v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2) });
+        });
+        var c = ok ? (cum - 1) * 100 : null;
+        var rm = el('button', { class: 'rm', type: 'button', 'aria-label': it.name + ' 빼기', text: '×' });
+        rm.addEventListener('click', function () { toggle(key); });
+        body.appendChild(el('tr', {}, [el('th', { scope: 'row' }, [rm, el('span', { text: it.name }), el('small', { text: it.grp === '권역·시도' ? '' : ' ' + it.grp })])]
+          .concat(cells).concat([el('td', { class: 'cum ' + (c > 0 ? 'pos' : c < 0 ? 'neg' : ''), text: c == null ? '–' : (c > 0 ? '+' : '') + c.toFixed(2) })])));
+      });
+      t.appendChild(body);
+    }
+    renderYears(); renderTabs(); renderPicker(); renderPresets(); renderTable();
   })();
 
   // ---- toggles / period ----

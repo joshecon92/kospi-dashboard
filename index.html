@@ -151,6 +151,17 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 .chips button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink2);font-weight:700}
 .chips button[aria-pressed="false"] .sw{opacity:.3}
 .sub-h{font-size:15px;font-weight:700;color:var(--ink2);margin:6px 0 0}
+.mom-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.mom-presets{display:flex;flex-wrap:wrap;gap:8px}
+.chips.pick button{padding:0 14px}
+.chips.pick button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+table.mom{min-width:0}
+table.mom th[scope="row"]{text-align:left;white-space:nowrap;font-weight:700;color:var(--ink);font-size:14px}
+table.mom th[scope="row"] small{font-weight:400;color:var(--muted2);font-size:12px}
+table.mom td{font-size:13.5px;padding:8px 8px}
+table.mom td.cum{font-weight:700;border-left:2px solid var(--line2)}
+.rm{font:inherit;border:0;background:transparent;color:var(--muted2);cursor:pointer;min-width:28px;min-height:28px;margin-right:2px;border-radius:6px}
+.rm:hover{background:var(--soft);color:var(--ink)}
 .kpi-label{font-size:14px;font-weight:700;color:var(--muted);margin:0 0 -14px}
 .notes{display:flex;flex-direction:column;gap:14px}
 .notes h3{margin:0;font-size:17px}
@@ -424,8 +435,15 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2 id="hs-mom-title">강남3구 전월 대비 상승률</h2><span class="unit">단위: 전월 대비 %, 평균은 세 구의 단순평균</span></div>
-      <div class="table-box"><table id="hs-mom"></table></div>
+      <div class="panel-head"><h2>③ 지역별 월간 상승률 — <span id="hs-mom-title">전월 대비 상승률</span></h2><span class="unit">단위: 전월 대비 %, 권역 평균은 소속 구의 단순평균</span></div>
+      <div class="mom-ctl">
+        <div class="seg" role="group" aria-label="연도" id="hs-mom-year"></div>
+        <div class="mom-presets" id="hs-mom-presets" aria-label="빠른 선택"></div>
+      </div>
+      <div class="seg" role="group" aria-label="지역 그룹" id="hs-mom-tabs"></div>
+      <div class="chips pick" id="hs-mom-pick" aria-label="지역 선택 (최대 20개)"></div>
+      <p class="sub" id="hs-mom-msg" aria-live="polite"></p>
+      <div class="table-box"><table id="hs-mom" class="mom"></table></div>
     </section>
 
     <section class="panel notes">
