@@ -3,6 +3,7 @@ name: Update data and deploy
 on:
   schedule:
     - cron: '30 22 * * *'  # every day 07:30 KST (after the US close)
+    - cron: '0 9 * * *'    # every day 18:00 KST (catches ECOS/FRED releases published during the day)
   workflow_dispatch:        # "Run workflow" button
   push:
     branches: [main]
