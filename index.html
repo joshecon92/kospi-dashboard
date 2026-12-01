@@ -155,8 +155,9 @@ footer{border-top:1px solid var(--line2);padding-top:14px;font-size:13px;line-he
 .mom-presets{display:flex;flex-wrap:wrap;gap:8px}
 .chips.pick button{padding:0 14px}
 .chips.pick button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-table.mom{min-width:0}
-table.mom th[scope="row"]{text-align:left;white-space:nowrap;font-weight:700;color:var(--ink);font-size:14px}
+table.mom{min-width:100%;width:auto}
+table.mom th,table.mom td{white-space:nowrap}
+table.mom th[scope="row"]{text-align:left;font-weight:700;color:var(--ink);font-size:14px;position:sticky;left:0;background:var(--card);z-index:1}
 table.mom th[scope="row"] small{font-weight:400;color:var(--muted2);font-size:12px}
 table.mom td{font-size:13.5px;padding:8px 8px}
 table.mom td.cum{font-weight:700;border-left:2px solid var(--line2)}
@@ -437,13 +438,25 @@ table.mom td.cum{font-weight:700;border-left:2px solid var(--line2)}
     <section class="panel">
       <div class="panel-head"><h2>③ 지역별 월간 상승률 — <span id="hs-mom-title">전월 대비 상승률</span></h2><span class="unit">단위: 전월 대비 %, 권역 평균은 소속 구의 단순평균</span></div>
       <div class="mom-ctl">
-        <div class="seg" role="group" aria-label="연도" id="hs-mom-year"></div>
+        <div class="seg" role="group" aria-label="연도" id="hs-mom-period"></div>
         <div class="mom-presets" id="hs-mom-presets" aria-label="빠른 선택"></div>
       </div>
       <div class="seg" role="group" aria-label="지역 그룹" id="hs-mom-tabs"></div>
       <div class="chips pick" id="hs-mom-pick" aria-label="지역 선택 (최대 20개)"></div>
       <p class="sub" id="hs-mom-msg" aria-live="polite"></p>
       <div class="table-box"><table id="hs-mom" class="mom"></table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>④ 지역별 주간 상승률 — <span id="hs-wk-title">전주 대비 상승률</span></h2><span class="unit">단위: 전주 대비 %, KB 주간 아파트 매매가격지수</span></div>
+      <div class="mom-ctl">
+        <div class="seg" role="group" aria-label="기간" id="hs-wk-period"></div>
+        <div class="mom-presets" id="hs-wk-presets" aria-label="빠른 선택"></div>
+      </div>
+      <div class="seg" role="group" aria-label="지역 그룹" id="hs-wk-tabs"></div>
+      <div class="chips pick" id="hs-wk-pick" aria-label="지역 선택 (최대 20개)"></div>
+      <p class="sub" id="hs-wk-msg" aria-live="polite"></p>
+      <div class="table-box"><table id="hs-wk" class="mom"></table></div>
     </section>
 
     <section class="panel notes">
@@ -475,7 +488,7 @@ table.mom td.cum{font-weight:700;border-left:2px solid var(--line2)}
       <p class="sub">분석 노트는 2026.12.1 기준 해석이며 고정 문구다. 그래프·표·수치는 KB 발표에 맞춰 자동 갱신된다.</p>
     </section>
 
-    <footer>자료: KB부동산 데이터허브 월간 아파트 매매가격지수(2026.01=100). 상승률은 지수의 12개월 로그 차분 ×100. 권역 지수(강남3구·마용성·노도강·그 외)는 소속 구 지수의 월간 변동률을 단순평균해 연결한 값. 교차상관은 선택한 시작 시점부터 최신 월까지의 상승률로 계산. 투자 권유가 아닌 참고 자료.</footer>
+    <footer>자료: KB부동산 데이터허브 월간·주간 아파트 매매가격지수(2026.01=100). 상승률은 지수의 12개월 로그 차분 ×100. 권역 지수(강남3구·마용성·노도강·그 외)는 소속 구 지수의 월간 변동률을 단순평균해 연결한 값. 교차상관은 선택한 시작 시점부터 최신 월까지의 상승률로 계산. 투자 권유가 아닌 참고 자료.</footer>
   </div>
 </section>
 </main>

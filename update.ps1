@@ -151,8 +151,10 @@ $K_UPD  = U '%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%EC%9D%BC%EC%9E%90'   # update 
 $K_CODE = U '%EC%A7%80%EC%97%AD%EC%BD%94%EB%93%9C'                   # region code
 $K_NAME = U '%EC%A7%80%EC%97%AD%EB%AA%85'                            # region name
 
-function Get-KB($region) {
-    $url = "https://data-api.kbland.kr/bfmstat/weekMnthlyHuseTrnd/priceIndex?$KB_Q&$KB_PER=27"
+function Get-KB($region, $mode = '01', $years = 27) {
+    # mode 01 = monthly, 02 = weekly
+    $q = $KB_Q -replace '^([^=]+)=01', ('$1=' + $mode)
+    $url = "https://data-api.kbland.kr/bfmstat/weekMnthlyHuseTrnd/priceIndex?$q&$KB_PER=$years"
     if ($region) { $url += "&$KB_REG=$region" }
     for ($try = 1; $try -le 3; $try++) {
         try {
@@ -193,11 +195,34 @@ try {
         }
     }
     if ($series.Count -lt 90) { throw "KB returned only $($series.Count) series" }
-    $dj = ($dates | ForEach-Object { '"' + $_ + '"' }) -join ','
-    $sj = ($series.Keys | ForEach-Object { '"' + $_ + '":' + $series[$_] }) -join ','
-    $nj = ($names.Keys | ForEach-Object { '"' + $_ + '":"' + $names[$_] + '"' }) -join ','
-    Save-Js 'data-housing.js' "window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$kbUpd`",`"dates`":[$dj],`"names`":{$nj},`"series`":{$sj}};`n"
-    Write-Log "OK  data-housing.js (KB, $($series.Count) series, to $($dates[-1]))"
+
+    # weekly index (last 2 years) for the same regions
+    $wDates = $null; $wUpd = ''; $wSeries = [ordered]@{}
+    foreach ($reg in @($null, '1A0000', '1B0000', '4100000000', '2800000000')) {
+        $d = Get-KB $reg '02' 2
+        $dl = @($d.$K_DATE)
+        if (-not $wDates) { $wDates = $dl; $wUpd = [string]$d.$K_UPD }
+        elseif ($dl[-1] -ne $wDates[-1] -or $dl.Count -ne $wDates.Count) { throw "KB weekly date lists differ ($reg)" }
+        foreach ($row in $d.$K_LIST) {
+            $code = [string]$row.$K_CODE
+            if (-not $series.Contains($code) -or $wSeries.Contains($code)) { continue }
+            $vals = @($row.dataList)[0..($wDates.Count - 1)] | ForEach-Object {
+                $v = 0.0
+                if ($null -ne $_ -and [double]::TryParse([string]$_, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) { [Math]::Round($v, 4).ToString('R', $inv) } else { 'null' }
+            }
+            $wSeries[$code] = '[' + ($vals -join ',') + ']'
+        }
+    }
+    if ($wSeries.Count -lt 90 -or $wDates.Count -lt 30) { throw "KB weekly returned only $($wSeries.Count) series / $($wDates.Count) weeks" }
+
+    $dj  = ($dates | ForEach-Object { '"' + $_ + '"' }) -join ','
+    $sj  = ($series.Keys | ForEach-Object { '"' + $_ + '":' + $series[$_] }) -join ','
+    $nj  = ($names.Keys | ForEach-Object { '"' + $_ + '":"' + $names[$_] + '"' }) -join ','
+    $wdj = ($wDates | ForEach-Object { '"' + $_ + '"' }) -join ','
+    $wsj = ($wSeries.Keys | ForEach-Object { '"' + $_ + '":' + $wSeries[$_] }) -join ','
+    Save-Js 'data-housing.js' ("window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$kbUpd`",`"dates`":[$dj],`"names`":{$nj},`"series`":{$sj}," +
+        "`"weekly`":{`"kbUpdated`":`"$wUpd`",`"dates`":[$wdj],`"series`":{$wsj}}};`n")
+    Write-Log "OK  data-housing.js (KB monthly $($series.Count) series to $($dates[-1]); weekly $($wSeries.Count) series to $($wDates[-1]))"
 }
 catch { Write-Log "ERR KB: $($_.Exception.Message)"; $failed++ }
 

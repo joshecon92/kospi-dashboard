@@ -237,8 +237,8 @@
     t.appendChild(body);
   }
 
-  // ---- month-on-month table for user-selected Seoul / Gyeonggi / Incheon regions ----
-  (function () {
+  // ---- region-picker table (used for ③ monthly and ④ weekly) ----
+  function regionTable(cfg) {
     var NAMES = H.names || {};
     var codes = Object.keys(H.series).filter(function (c) { return /^[0-9A-Z]{4,10}$/.test(c); });
     function nm(c) { return typeof NAMES[c] === 'string' && NAMES[c] ? NAMES[c] : c; }
@@ -261,40 +261,38 @@
       { label: '노도강', keys: ['g:ndg', 'c:1135000000', 'c:1132000000', 'c:1130500000'] },
       { label: '서울·경기·인천', keys: ['c:1100000000', 'c:4100000000', 'c:2800000000', 'c:1T0000'] }
     ];
-    var years = []; D.forEach(function (d) { var y = d.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
-    years = years.slice(-3);
-    var st = { sel: DEFAULT.slice(), tab: 'seoul', year: years[years.length - 1] };
+    var st = { sel: DEFAULT.slice(), tab: 'seoul', period: cfg.defPeriod };
     try {
-      var saved = JSON.parse(localStorage.getItem('hsMom') || 'null');
+      var saved = JSON.parse(localStorage.getItem(cfg.store) || 'null');
       if (saved && Array.isArray(saved.sel)) st.sel = saved.sel.filter(function (k) { return ITEM[k]; }).slice(0, MAX);
       if (saved && GROUPS.some(function (g) { return g.id === saved.tab; })) st.tab = saved.tab;
     } catch (e) { /* defaults */ }
     if (!st.sel.length) st.sel = DEFAULT.slice();
-    function save() { try { localStorage.setItem('hsMom', JSON.stringify({ sel: st.sel, tab: st.tab })); } catch (e) { /* ignore */ } }
+    function save() { try { localStorage.setItem(cfg.store, JSON.stringify({ sel: st.sel, tab: st.tab })); } catch (e) { /* ignore */ } }
 
     function mom(key, i) {
       if (key.indexOf('g:') === 0) {
-        var s = 0, k = 0; (GROUP_CODES[key.slice(2)] || []).forEach(function (c) { var a = raw(c); if (a[i] && a[i - 1]) { s += 100 * (a[i] / a[i - 1] - 1); k++; } });
+        var s = 0, k = 0; (GROUP_CODES[key.slice(2)] || []).forEach(function (c) { var a = cfg.raw(c); if (a[i] && a[i - 1]) { s += 100 * (a[i] / a[i - 1] - 1); k++; } });
         return k ? s / k : null;
       }
-      var a = raw(key.slice(2)); return a[i] && a[i - 1] ? 100 * (a[i] / a[i - 1] - 1) : null;
+      var a = cfg.raw(key.slice(2)); return a[i] && a[i - 1] ? 100 * (a[i] / a[i - 1] - 1) : null;
     }
     function shade(v) {
       if (v == null) return '';
-      var t = Math.min(Math.abs(v) / 1.5, 1) * 0.45;
+      var t = Math.min(Math.abs(v) / cfg.scale, 1) * 0.45;
       return 'background:' + (v > 0 ? 'rgba(217,98,43,' : 'rgba(42,111,196,') + t.toFixed(3) + ')';
     }
 
     function renderYears() {
-      var seg = $('hs-mom-year'); clear(seg);
-      years.forEach(function (y) {
-        var b = el('button', { type: 'button', 'aria-pressed': String(y === st.year), text: y + '년' });
-        b.addEventListener('click', function () { st.year = y; renderYears(); renderTable(); });
+      var seg = $(cfg.pfx + '-period'); clear(seg);
+      cfg.periods.forEach(function (p) {
+        var b = el('button', { type: 'button', 'aria-pressed': String(p.key === st.period), text: p.label });
+        b.addEventListener('click', function () { st.period = p.key; renderYears(); renderTable(); });
         seg.appendChild(b);
       });
     }
     function renderTabs() {
-      var seg = $('hs-mom-tabs'); clear(seg);
+      var seg = $(cfg.pfx + '-tabs'); clear(seg);
       GROUPS.forEach(function (g) {
         var n = g.items.filter(function (it) { return st.sel.indexOf(it.key) >= 0; }).length;
         var b = el('button', { type: 'button', 'aria-pressed': String(g.id === st.tab), text: g.label + (n ? ' (' + n + ')' : '') });
@@ -306,12 +304,12 @@
       var at = st.sel.indexOf(key);
       if (at >= 0) st.sel.splice(at, 1);
       else if (st.sel.length < MAX) st.sel.push(key);
-      else { $('hs-mom-msg').textContent = '최대 ' + MAX + '개 지역까지 선택할 수 있습니다.'; return; }
-      $('hs-mom-msg').textContent = '';
+      else { $(cfg.pfx + '-msg').textContent = '최대 ' + MAX + '개 지역까지 선택할 수 있습니다.'; return; }
+      $(cfg.pfx + '-msg').textContent = '';
       save(); renderTabs(); renderPicker(); renderTable();
     }
     function renderPicker() {
-      var box = $('hs-mom-pick'); clear(box);
+      var box = $(cfg.pfx + '-pick'); clear(box);
       var g = GROUPS.filter(function (x) { return x.id === st.tab; })[0];
       g.items.forEach(function (it) {
         var b = el('button', { type: 'button', 'aria-pressed': String(st.sel.indexOf(it.key) >= 0), text: it.name });
@@ -320,10 +318,10 @@
       });
     }
     function renderPresets() {
-      var box = $('hs-mom-presets'); clear(box);
+      var box = $(cfg.pfx + '-presets'); clear(box);
       PRESETS.forEach(function (p) {
         var b = el('button', { class: 'btn', type: 'button', text: p.label });
-        b.addEventListener('click', function () { st.sel = p.keys.slice(); $('hs-mom-msg').textContent = ''; save(); renderTabs(); renderPicker(); renderTable(); });
+        b.addEventListener('click', function () { st.sel = p.keys.slice(); $(cfg.pfx + '-msg').textContent = ''; save(); renderTabs(); renderPicker(); renderTable(); });
         box.appendChild(b);
       });
       var c = el('button', { class: 'btn', type: 'button', text: '선택 지우기' });
@@ -331,13 +329,13 @@
       box.appendChild(c);
     }
     function renderTable() {
-      var t = $('hs-mom'); clear(t);
-      $('hs-mom-title').textContent = st.year + '년 전월 대비 상승률';
-      var months = []; for (var i = 1; i < N; i++) if (D[i].slice(0, 4) === st.year) months.push(i);
+      var t = $(cfg.pfx); clear(t);
+      $(cfg.pfx + '-title').textContent = cfg.title(st.period);
+      var months = cfg.cols(st.period);
       if (!st.sel.length) { t.appendChild(el('tbody', {}, [el('tr', {}, [el('td', { text: '위에서 지역을 선택하세요.' })])])); return; }
       t.appendChild(el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: '지역' })]
-        .concat(months.map(function (i) { return el('th', { scope: 'col', text: Number(D[i].slice(4)) + '월' }); }))
-        .concat([el('th', { scope: 'col', text: '연초 대비' })]))]));
+        .concat(months.map(function (i) { return el('th', { scope: 'col', text: cfg.colLabel(i) }); }))
+        .concat([el('th', { scope: 'col', text: cfg.cumLabel(st.period) })]))]));
       var body = el('tbody');
       st.sel.forEach(function (key) {
         var it = ITEM[key]; if (!it) return;
@@ -345,7 +343,8 @@
         var cells = months.map(function (i) {
           var v = mom(key, i);
           if (v != null) { cum *= 1 + v / 100; ok = true; }
-          return el('td', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : '', style: shade(v), text: v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(2) });
+          var r = v == null ? null : Math.round(v * 100) / 100;
+          return el('td', { class: r > 0 ? 'pos' : r < 0 ? 'neg' : '', style: shade(v), text: r == null ? '–' : (r > 0 ? '+' : '') + (r === 0 ? 0 : r).toFixed(2) });
         });
         var c = ok ? (cum - 1) * 100 : null;
         var rm = el('button', { class: 'rm', type: 'button', 'aria-label': it.name + ' 빼기', text: '×' });
@@ -356,6 +355,41 @@
       t.appendChild(body);
     }
     renderYears(); renderTabs(); renderPicker(); renderPresets(); renderTable();
+  }
+
+  // ③ monthly
+  (function () {
+    var years = []; D.forEach(function (d) { var y = d.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
+    years = years.slice(-3);
+    regionTable({
+      pfx: 'hs-mom', store: 'hsMom', raw: raw, scale: 1.5,
+      periods: years.map(function (y) { return { key: y, label: y + '년' }; }), defPeriod: years[years.length - 1],
+      cols: function (y) { var o = []; for (var i = 1; i < N; i++) if (D[i].slice(0, 4) === y) o.push(i); return o; },
+      colLabel: function (i) { return Number(D[i].slice(4)) + '월'; },
+      title: function (y) { return y + '년 전월 대비 상승률'; },
+      cumLabel: function () { return '연초 대비'; }
+    });
+  })();
+
+  // ④ weekly
+  (function () {
+    var W = H.weekly;
+    if (!W || !Array.isArray(W.dates) || !W.series) { $('hs-wk-title').textContent = '주간 데이터를 불러오지 못했습니다'; return; }
+    var WD = W.dates.filter(function (d) { return /^\d{8}$/.test(d); }), WN = WD.length, wc = {};
+    function wraw(c) {
+      if (!wc[c]) { var a = W.series[c]; wc[c] = Array.isArray(a) ? a.slice(0, WN).map(function (v) { return typeof v === 'number' && v > 0 ? v : null; }) : []; }
+      return wc[c];
+    }
+    function md(i) { return Number(WD[i].slice(4, 6)) + '/' + Number(WD[i].slice(6, 8)); }
+    var last = WN - 1;
+    regionTable({
+      pfx: 'hs-wk', store: 'hsWk', raw: wraw, scale: 0.3,
+      periods: [{ key: 8, label: '최근 8주' }, { key: 12, label: '최근 12주' }, { key: 26, label: '최근 26주' }], defPeriod: 12,
+      cols: function (n) { var o = []; for (var i = Math.max(1, WN - n); i < WN; i++) o.push(i); return o; },
+      colLabel: md,
+      title: function (n) { return '최근 ' + n + '주 전주 대비 상승률 (' + WD[last].slice(0, 4) + '.' + md(last).replace('/', '.') + ' 기준)'; },
+      cumLabel: function (n) { return n + '주 누적'; }
+    });
   })();
 
   // ---- toggles / period ----
