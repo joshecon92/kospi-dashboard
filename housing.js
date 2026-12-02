@@ -60,19 +60,19 @@
   var notIn = function (list) { return GU.filter(function (c) { return list.indexOf(c) < 0; }); };
 
   var REGION = [
-    { id: 'seoul', name: '서울', idx: raw('1100000000'), color: '#C8501F', on: true },
-    { id: 'gg', name: '경기', idx: raw('4100000000'), color: '#2A6FC4', on: true },
-    { id: 'ic', name: '인천', idx: raw('2800000000'), color: '#5E6E82', on: true },
-    { id: 'gc', name: '과천', idx: raw('4129000000'), color: '#8E3FB0', on: true },
-    { id: 'm5', name: '5개광역시', idx: raw('2B0000'), color: '#2F8F57', on: false },
-    { id: 'etc', name: '기타지방', idx: raw('4A0000'), color: '#A07D10', on: false }
+    { id: 'seoul', name: '서울', idx: raw('1100000000'), color: '#1B2430', on: true },
+    { id: 'gg', name: '경기', idx: raw('4100000000'), color: '#1F7A8C', on: true },
+    { id: 'ic', name: '인천', idx: raw('2800000000'), color: '#8A94A3', on: true },
+    { id: 'gc', name: '과천', idx: raw('4129000000'), color: '#5B3FB5', on: true },
+    { id: 'm5', name: '5개광역시', idx: raw('2B0000'), color: '#2E8B57', on: false },
+    { id: 'etc', name: '기타지방', idx: raw('4A0000'), color: '#A8650F', on: false }
   ];
   var SEOUL = [
-    { id: 'g3', name: '강남3구', idx: group(G3), color: '#C8501F', on: true },
-    { id: 'mys', name: '마용성', idx: group(MYS), color: '#8E3FB0', on: true },
-    { id: 'ndg', name: '노도강', idx: group(NDG), color: '#2F8F57', on: true },
-    { id: 'o16', name: '그 외 16개구', idx: group(notIn(G3.concat(MYS, NDG))), color: '#2A6FC4', on: true },
-    { id: 'o22', name: '그 외 22개구', idx: group(notIn(G3)), color: '#5E6E82', on: false }
+    { id: 'g3', name: '강남3구', idx: group(G3), color: '#1B2430', on: true },
+    { id: 'mys', name: '마용성', idx: group(MYS), color: '#5B3FB5', on: true },
+    { id: 'ndg', name: '노도강', idx: group(NDG), color: '#2E8B57', on: true },
+    { id: 'o16', name: '그 외 16개구', idx: group(notIn(G3.concat(MYS, NDG))), color: '#1F7A8C', on: true },
+    { id: 'o22', name: '그 외 22개구', idx: group(notIn(G3)), color: '#8A94A3', on: false }
   ];
   REGION.concat(SEOUL).forEach(function (s) { s.y = yoy(s.idx); });
 
@@ -85,7 +85,7 @@
     $('hs-meta').textContent = lbl(N - 1) + ' 기준';
     var upd = new Date(H.updatedAt), st = $('hs-status');
     var kb = /^\d{8}$/.test(H.kbUpdated || '') ? H.kbUpdated.slice(0, 4) + '.' + H.kbUpdated.slice(4, 6) + '.' + H.kbUpdated.slice(6, 8) : '–';
-    var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) + ' · KB 발표 ' + kb + ' · 최신 데이터 ' + lbl(N - 1);
+    var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) + '. KB 발표 ' + kb + ', 최신 데이터 ' + lbl(N - 1);
     var days = isNaN(upd) ? 99 : (Date.now() - upd.getTime()) / 864e5;
     if (days > 3) { st.className = 'status warn'; txt += ' — 업데이트가 ' + Math.floor(days) + '일째 없습니다. 자동 갱신 상태를 확인하세요.'; }
     st.textContent = txt;
@@ -98,9 +98,9 @@
       list.forEach(function (s) {
         var v = s.y[N - 1], prev = s.y[N - 2];
         box.appendChild(el('div', { class: 'kpi' }, [
-          el('span', { class: 'k-l', text: s.name }),
-          el('span', { class: 'k-v', text: pct(v), style: 'color:' + s.color }),
-          el('span', { class: 'k-s', text: '전년 동월 대비 · 전월 ' + pct(prev) + (v != null && prev != null ? (v > prev ? ' ↑' : v < prev ? ' ↓' : '') : '') })
+          el('span', { class: 'k-l' }, [el('i', { class: 'sw', style: 'background:' + s.color }), s.name]),
+          el('span', { class: 'k-v ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : ''), text: pct(v) }),
+          el('span', { class: 'k-s', text: '전월엔 ' + pct(prev) + (v != null && prev != null ? (v > prev ? ', 확대' : v < prev ? ', 둔화' : '') : '') })
         ]));
       });
     }
@@ -123,14 +123,14 @@
     var range = hi - lo, step = range > 60 ? 10 : range > 25 ? 5 : range > 10 ? 2 : 1;
     for (var g = Math.ceil(lo / step) * step; g <= hi; g += step) {
       var z = Math.abs(g) < 1e-9;
-      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: z ? '#8F8C84' : '#ECEAE3', 'stroke-width': z ? 1.3 : 1 }));
-      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5C5A55' }, g + '%'));
+      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: z ? '#9AA4AF' : '#E3E8ED', 'stroke-width': z ? 1.3 : 1 }));
+      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5D6878' }, g + '%'));
     }
     var years = (N - start) / 12, every = years > 16 ? 4 : years > 8 ? 2 : 1;
     for (var i = start; i < N; i++) {
       if (D[i].slice(4) !== '01' || Number(D[i].slice(0, 4)) % every) continue;
-      svg.appendChild(sv('line', { x1: X(i), x2: X(i), y1: Hh - mb, y2: Hh - mb + 5, stroke: '#8F8C84' }));
-      svg.appendChild(sv('text', { x: X(i), y: Hh - mb + 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#5C5A55' }, D[i].slice(0, 4)));
+      svg.appendChild(sv('line', { x1: X(i), x2: X(i), y1: Hh - mb, y2: Hh - mb + 5, stroke: '#9AA4AF' }));
+      svg.appendChild(sv('text', { x: X(i), y: Hh - mb + 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#5D6878' }, D[i].slice(0, 4)));
     }
     on.forEach(function (s) {
       var d = '', pen = false;
@@ -141,7 +141,7 @@
       }
       svg.appendChild(sv('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': s.id === 'seoul' || s.id === 'g3' ? 3 : 2.2, 'stroke-linejoin': 'round' }));
     });
-    var cross = sv('line', { y1: mt, y2: Hh - mb, stroke: '#18181A', opacity: 0 });
+    var cross = sv('line', { y1: mt, y2: Hh - mb, stroke: '#1B2430', opacity: 0 });
     svg.appendChild(cross);
     function move(evt) {
       var box = svg.getBoundingClientRect(), vx = (evt.clientX - box.left) / box.width * W;
@@ -185,16 +185,16 @@
     var X = function (k) { return ml + (k - LAGS[0]) / (LAGS[LAGS.length - 1] - LAGS[0]) * (W - ml - mr); };
     var Y = function (v) { return mt + (hi - v) / (hi - lo) * (Hh - mt - mb); };
     for (var g = lo; g <= hi + 1e-9; g += 0.2) {
-      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: Math.abs(g) < 1e-9 ? '#8F8C84' : '#ECEAE3' }));
-      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5C5A55' }, g.toFixed(1)));
+      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: Math.abs(g) < 1e-9 ? '#9AA4AF' : '#E3E8ED' }));
+      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5D6878' }, g.toFixed(1)));
     }
-    svg.appendChild(sv('line', { x1: X(0), x2: X(0), y1: mt, y2: Hh - mb, stroke: '#8F8C84', 'stroke-dasharray': '4 4' }));
+    svg.appendChild(sv('line', { x1: X(0), x2: X(0), y1: mt, y2: Hh - mb, stroke: '#9AA4AF', 'stroke-dasharray': '4 4' }));
     LAGS.forEach(function (k) {
       if (k % 2) return;
-      svg.appendChild(sv('text', { x: X(k), y: Hh - mb + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#5C5A55' }, (k > 0 ? '+' : '') + k));
+      svg.appendChild(sv('text', { x: X(k), y: Hh - mb + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#5D6878' }, (k > 0 ? '+' : '') + k));
     });
-    svg.appendChild(sv('text', { x: X(-6), y: Hh - 4, 'font-size': 12, fill: '#6B6963' }, '← ' + leader.name + '보다 먼저'));
-    svg.appendChild(sv('text', { x: W - mr, y: Hh - 4, 'text-anchor': 'end', 'font-size': 12, fill: '#6B6963' }, leader.name + '보다 늦게 (개월) →'));
+    svg.appendChild(sv('text', { x: X(-6), y: Hh - 4, 'font-size': 12, fill: '#5D6878' }, '← ' + leader.name + '보다 먼저'));
+    svg.appendChild(sv('text', { x: W - mr, y: Hh - 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5D6878' }, leader.name + '보다 늦게 (개월) →'));
     res.forEach(function (r) {
       var d = '', pen = false;
       r.cs.forEach(function (c, t) { if (c == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(LAGS[t]).toFixed(1) + ' ' + Y(c).toFixed(1); pen = true; });
@@ -207,7 +207,7 @@
       var k = LAGS[r.best];
       return r.f.name + ' ' + (k > 0 ? k + '개월 늦게' : k < 0 ? (-k) + '개월 먼저' : '같은 달') + '(' + r.cs[r.best].toFixed(2) + ', 같은 달 ' + (r.cs[6] == null ? '–' : r.cs[6].toFixed(2)) + ')';
     });
-    $(noteId).textContent = lbl(start) + '~' + lbl(N - 1) + ' 기준, ' + leader.name + '과 가장 비슷하게 움직이는 시점: ' + parts.join(' · ') + '. 점이 오른쪽(+)에 있을수록 ' + leader.name + '을 늦게 따라간다는 뜻이다.';
+    $(noteId).textContent = lbl(start) + '~' + lbl(N - 1) + ' 기준, ' + leader.name + '과 가장 비슷하게 움직이는 시점: ' + parts.join(', ') + '. 점이 오른쪽(+)에 있을수록 ' + leader.name + '을 늦게 따라간다는 뜻이다.';
   }
 
   // ---- upturn table ----
@@ -279,8 +279,8 @@
     }
     function shade(v) {
       if (v == null) return '';
-      var t = Math.min(Math.abs(v) / cfg.scale, 1) * 0.45;
-      return 'background:' + (v > 0 ? 'rgba(217,98,43,' : 'rgba(42,111,196,') + t.toFixed(3) + ')';
+      var t = Math.min(Math.abs(v) / cfg.scale, 1) * 0.28;
+      return 'background:' + (v > 0 ? 'rgba(215,38,61,' : 'rgba(31,95,191,') + t.toFixed(3) + ')';
     }
 
     function renderYears() {

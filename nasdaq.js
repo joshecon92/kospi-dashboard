@@ -2,7 +2,7 @@
   'use strict';
 
   var Y1 = '2018', Y2 = '2026';
-  var C1 = '#C2410C', C2 = '#6D28D9';
+  var C1 = '#A8650F', C2 = '#5B3FB5';
   var EVENTS = [
     { d: '2026-11-12', t: '젠슨 황 사임 11.12', c: C2, yr: Y2 },
     { d: '2018-12-01', t: '화웨이 CFO 체포 12.1', c: C1, yr: Y1 }
@@ -100,7 +100,7 @@
   (function () {
     setText('nq-meta', ymd(last2.d) + ' 종가 기준');
     var upd = new Date(D.updatedAt), st = $('nq-status');
-    var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) + ' · 최신 나스닥 종가 ' + ymd(last2.d) + ' ' + num(last2.v, 2);
+    var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) + '. 최신 나스닥 종가 ' + ymd(last2.d) + ' ' + num(last2.v, 2);
     var yd = Array.isArray(D.yahooDates) ? D.yahooDates.filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }) : [];
     if (yd.length) txt += ' (' + yd.map(md).join(', ') + ' 종가는 Yahoo Finance 잠정치, FRED 발표 후 자동 교체)';
     var days = isNaN(upd) ? 99 : (Date.now() - upd.getTime()) / 864e5;
@@ -126,9 +126,9 @@
       ]));
     }
     card('k18', '2018 최대 낙폭', pct(DD1.dd * 100), md(DD1.peak.d) + ' → ' + md(DD1.trough.d));
-    card('k26', '2026 최대 낙폭', pct(DD2.dd * 100), md(DD2.peak.d) + ' → ' + md(DD2.trough.d) + (DD2.ongoing ? ' · 진행 중' : ''));
+    card('k26', '2026 최대 낙폭', pct(DD2.dd * 100), md(DD2.peak.d) + ' → ' + md(DD2.trough.d) + (DD2.ongoing ? ', 진행 중' : ''));
     card('k26', '2026 고점 대비 현재', pct(DD2.current * 100), md(last2.d) + ' 종가 ' + num(last2.v, 2));
-    card('', '두 경로 닮은 정도', rAll == null ? '–' : rAll.toFixed(2), '연초 이후 상관계수 · 최근 3개월 ' + (r3 == null ? '–' : r3.toFixed(2)));
+    card('', '두 경로 닮은 정도', rAll == null ? '–' : rAll.toFixed(2), '연초 이후 상관계수, 최근 3개월 ' + (r3 == null ? '–' : r3.toFixed(2)));
     card('', '연초 대비', pct(last2.i - 100), '2018년 같은 날 ' + pct((ff1[last2.x] ? ff1[last2.x].i : NaN) - 100));
   })();
 
@@ -144,19 +144,19 @@
     var Y = function (v) { return mt + (hi - v) / (hi - lo) * (H - mt - mb); };
 
     var o1 = doy('2018-10-01'), o2 = doy('2018-11-01');
-    svg.appendChild(sv('rect', { x: X(o1), y: mt, width: X(o2) - X(o1), height: H - mt - mb, fill: '#DC2626', opacity: 0.08 }));
-    svg.appendChild(sv('text', { x: X(o1) + 4, y: H - mb - 8, 'font-size': 12, fill: '#B91C1C', 'font-weight': 700 }, '10월 금리 급등'));
+    svg.appendChild(sv('rect', { x: X(o1), y: mt, width: X(o2) - X(o1), height: H - mt - mb, fill: '#D7263D', opacity: 0.08 }));
+    svg.appendChild(sv('text', { x: X(o1) + 4, y: H - mb - 8, 'font-size': 12, fill: '#C21F35', 'font-weight': 700 }, '10월 금리 급등'));
 
     var step = (hi - lo) > 40 ? 10 : 5;
     for (var g = Math.ceil(lo / step) * step; g <= hi; g += step) {
       var base = Math.abs(g - 100) < 1e-9;
-      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: base ? '#8F8C84' : '#ECEAE3', 'stroke-dasharray': base ? '4 5' : '' }));
-      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5C5A55' }, String(g)));
+      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: base ? '#9AA4AF' : '#E3E8ED', 'stroke-dasharray': base ? '4 5' : '' }));
+      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#5D6878' }, String(g)));
     }
     for (var m = 0; m < 12; m++) {
       var mx = X(doy('2018-' + (m < 9 ? '0' : '') + (m + 1) + '-01'));
-      svg.appendChild(sv('line', { x1: mx, x2: mx, y1: H - mb, y2: H - mb + 5, stroke: '#8F8C84' }));
-      if (m % (window.innerWidth < 640 ? 3 : 1) === 0) svg.appendChild(sv('text', { x: mx, y: H - mb + 20, 'font-size': 12, fill: '#5C5A55' }, (m + 1) + '월'));
+      svg.appendChild(sv('line', { x1: mx, x2: mx, y1: H - mb, y2: H - mb + 5, stroke: '#9AA4AF' }));
+      if (m % (window.innerWidth < 640 ? 3 : 1) === 0) svg.appendChild(sv('text', { x: mx, y: H - mb + 20, 'font-size': 12, fill: '#5D6878' }, (m + 1) + '월'));
     }
     function path(r) { return r.map(function (p, k) { return (k ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.i).toFixed(1); }).join(''); }
     svg.appendChild(sv('path', { d: path(N1), fill: 'none', stroke: C1, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
@@ -183,7 +183,7 @@
     label(X(last1.x) - 6, Y(last1.i) + 24, C1, '2018 ' + pct(last1.i - 100));
     label(X(last2.x) - 18, Y(last2.i) - 16, C2, '2026 ' + pct(last2.i - 100));
 
-    var cross = sv('line', { y1: mt, y2: H - mb, stroke: '#18181A', opacity: 0 });
+    var cross = sv('line', { y1: mt, y2: H - mb, stroke: '#1B2430', opacity: 0 });
     var d1 = sv('circle', { r: 4.5, fill: C1, opacity: 0 }), d2 = sv('circle', { r: 4.5, fill: C2, opacity: 0 });
     svg.appendChild(cross); svg.appendChild(d1); svg.appendChild(d2);
     ctx = { W: W, ml: ml, mr: mr, X: X, Y: Y, cross: cross, d1: d1, d2: d2 };
@@ -248,15 +248,15 @@
     });
     var ups = 0, downs = 0;
     for (var k = 1; k < ch.length; k++) { if (ch[k].v > ch[k - 1].v) ups++; else downs++; }
-    var sub = '기준금리 목표범위 상단 · ' + (ups ? '인상 ' + ups + '회' : '') + (ups && downs ? ', ' : '') + (downs ? '인하 ' + downs + '회' : '') + (!ups && !downs ? '변동 없음' : '');
-    if (y === Y2) sub += ' · 9월 인상은 2023년 이후 처음 · 점도표는 연내 1회 추가 시사(11.24 기준)';
+    var sub = '기준금리 목표범위 상단, ' + (ups ? '인상 ' + ups + '회' : '') + (ups && downs ? ', ' : '') + (downs ? '인하 ' + downs + '회' : '') + (!ups && !downs ? '변동 없음' : '');
+    if (y === Y2) sub += '. 9월 인상은 2023년 이후 처음이고, 점도표는 연내 1회 추가를 시사했다(11.24 기준)';
     setText('nq-ratesub-' + y, sub);
 
     var t = yearRows('DGS10', y);
     if (t.length) {
       var tHi = maxBy(t, function (r) { return r.v; }), tl = t[t.length - 1];
       var s = t[0].v.toFixed(2) + '% → ' + tHi.v.toFixed(2) + '% (' + md(tHi.d) + ' 고점)';
-      if (y === Y2) s += ' · 최근 ' + tl.v.toFixed(2) + '% (' + md(tl.d) + ')';
+      if (y === Y2) s += ', 최근 ' + tl.v.toFixed(2) + '% (' + md(tl.d) + ')';
       setText('nq-10y-' + y, s);
     }
     var dd = y === Y1 ? DD1 : DD2;
@@ -265,7 +265,7 @@
 
     // parallels 01 & 06
     var last = ch[ch.length - 1];
-    setText('nq-p1-' + y, (y === Y1 ? '연준 ' + ups + '회 인상 → ' : '현재 ') + (last ? last.v.toFixed(2) + '%' : '–') + ' · 10년물 고점 ' + (t.length ? maxBy(t, function (r) { return r.v; }).v.toFixed(2) + '%' : '–'));
+    setText('nq-p1-' + y, (y === Y1 ? '연준 ' + ups + '회 인상 → ' : '현재 ') + (last ? last.v.toFixed(2) + '%' : '–') + ', 10년물 고점 ' + (t.length ? maxBy(t, function (r) { return r.v; }).v.toFixed(2) + '%' : '–'));
     var w = yearRows('DCOILWTICO', y);
     if (w.length) {
       var wHi = maxBy(w, function (r) { return r.v; });

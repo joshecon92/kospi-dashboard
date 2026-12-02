@@ -132,7 +132,7 @@
     var st = $('status');
     var upd = new Date(D.updatedAt);
     var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) +
-      ' · 최신 데이터: KOSPI ' + lbl(lastK) + ', 서울 아파트 ' + lbl(lastA);
+      '. 최신 데이터는 KOSPI ' + lbl(lastK) + ', 서울 아파트 ' + lbl(lastA);
     var days = isNaN(upd) ? 99 : (Date.now() - upd.getTime()) / 864e5;
     if (days > 3) {
       st.className = 'status warn';
@@ -169,14 +169,14 @@
       box.appendChild(el('div', { class: 'kpi' + (hi ? ' hi' : '') }, [
         el('span', { class: 'k-l', text: lagName(L) }),
         el('span', { class: 'k-v', text: f2(s && s.r) }),
-        el('span', { class: 'k-s', text: '상관계수' + (hi ? ' · 최고' : '') })
+        el('span', { class: 'k-s', text: '상관계수' + (hi ? ', 최고' : '') })
       ]));
     });
     var b = A.lags[A.best];
     box.appendChild(el('div', { class: 'kpi hi' }, [
       el('span', { class: 'k-l', text: '최고 상관 시차' }),
       el('span', { class: 'k-v', text: A.best + '개월' }),
-      el('span', { class: 'k-s', text: '상관계수 ' + f2(b && b.r) + ' · 표본 ' + (b ? b.n : 0) + '개월' })
+      el('span', { class: 'k-s', text: '상관계수 ' + f2(b && b.r) + ', 표본 ' + (b ? b.n : 0) + '개월' })
     ]));
   }
 
@@ -221,32 +221,32 @@
     var YK = function (v) { return mt + (rg[0].top - v) / (rg[0].top - rg[0].bot) * (H - mt - mb); };
     var YA = function (v) { return mt + (rg[1].top - v) / (rg[1].top - rg[1].bot) * (H - mt - mb); };
 
-    if (x1 > lastA) svg.appendChild(sv('rect', { x: X(lastA), y: mt, width: X(x1) - X(lastA), height: H - mt - mb, fill: '#F5F1E8' }));
+    if (x1 > lastA) svg.appendChild(sv('rect', { x: X(lastA), y: mt, width: X(x1) - X(lastA), height: H - mt - mb, fill: '#EAEFF3' }));
 
     var stK = niceStep(rg[0].top - rg[0].bot), stA = niceStep(rg[1].top - rg[1].bot);
     for (var v = Math.ceil(rg[0].bot / stK) * stK; v <= rg[0].top; v += stK) {
       var yy = YK(v), zero = Math.abs(v) < 1e-9;
-      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: zero ? '#8F8C84' : '#ECEAE3', 'stroke-width': zero ? 1.2 : 1 }));
-      svg.appendChild(sv('text', { x: ml - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#2A6FC4' }, String(Math.round(v))));
+      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: zero ? '#9AA4AF' : '#E3E8ED', 'stroke-width': zero ? 1.2 : 1 }));
+      svg.appendChild(sv('text', { x: ml - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#1F7A8C' }, String(Math.round(v))));
     }
     for (v = Math.ceil(rg[1].bot / stA) * stA; v <= rg[1].top; v += stA) {
-      svg.appendChild(sv('text', { x: W - mr + 8, y: YA(v) + 4, 'font-size': 12, fill: '#B5501F' }, String(Math.round(v * 10) / 10)));
+      svg.appendChild(sv('text', { x: W - mr + 8, y: YA(v) + 4, 'font-size': 12, fill: '#1B2430' }, String(Math.round(v * 10) / 10)));
     }
     var span = (x1 - x0) / 12, every = span > 14 ? 2 : 1;
     for (var y = Math.ceil(x0 / 12); y * 12 <= x1; y++) {
       if (y % every) continue;
       var xx = X(y * 12);
-      svg.appendChild(sv('line', { x1: xx, x2: xx, y1: H - mb, y2: H - mb + 5, stroke: '#8F8C84' }));
-      svg.appendChild(sv('text', { x: xx, y: H - mb + 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#5C5A55' }, String(y)));
+      svg.appendChild(sv('line', { x1: xx, x2: xx, y1: H - mb, y2: H - mb + 5, stroke: '#9AA4AF' }));
+      svg.appendChild(sv('text', { x: xx, y: H - mb + 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#5D6878' }, String(y)));
     }
-    svg.appendChild(sv('path', { d: pathFor(kSolid, X, YK), fill: 'none', stroke: '#2A6FC4', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
-    if (kAhead.length > 1) svg.appendChild(sv('path', { d: pathFor(kAhead, X, YK), fill: 'none', stroke: '#2A6FC4', 'stroke-width': 2.2, 'stroke-dasharray': '6 5' }));
-    svg.appendChild(sv('path', { d: pathFor(aPts, X, YA), fill: 'none', stroke: '#D9622B', 'stroke-width': 2.8, 'stroke-linejoin': 'round' }));
-    if (x1 > lastA) svg.appendChild(sv('text', { x: X(lastA) + 6, y: mt + 14, 'font-size': 12, fill: '#6B6963' }, '앞선 구간'));
+    svg.appendChild(sv('path', { d: pathFor(kSolid, X, YK), fill: 'none', stroke: '#1F7A8C', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }));
+    if (kAhead.length > 1) svg.appendChild(sv('path', { d: pathFor(kAhead, X, YK), fill: 'none', stroke: '#1F7A8C', 'stroke-width': 2.2, 'stroke-dasharray': '6 5' }));
+    svg.appendChild(sv('path', { d: pathFor(aPts, X, YA), fill: 'none', stroke: '#1B2430', 'stroke-width': 2.8, 'stroke-linejoin': 'round' }));
+    if (x1 > lastA) svg.appendChild(sv('text', { x: X(lastA) + 6, y: mt + 14, 'font-size': 12, fill: '#5D6878' }, '앞선 구간'));
 
-    var cross = sv('line', { y1: mt, y2: H - mb, stroke: '#18181A', 'stroke-width': 1, opacity: 0 });
-    var dotA = sv('circle', { r: 4.5, fill: '#D9622B', opacity: 0 });
-    var dotK = sv('circle', { r: 4.5, fill: '#2A6FC4', opacity: 0 });
+    var cross = sv('line', { y1: mt, y2: H - mb, stroke: '#1B2430', 'stroke-width': 1, opacity: 0 });
+    var dotA = sv('circle', { r: 4.5, fill: '#1B2430', opacity: 0 });
+    var dotK = sv('circle', { r: 4.5, fill: '#1F7A8C', opacity: 0 });
     svg.appendChild(cross); svg.appendChild(dotA); svg.appendChild(dotK);
     chartCtx = { W: W, ml: ml, mr: mr, x0: x0, x1: x1, X: X, YK: YK, YA: YA, L: L, cross: cross, dotA: dotA, dotK: dotK };
   }
@@ -286,17 +286,17 @@
     var Y = function (v) { return mt + (top - v) / (top - bot) * (H - mt - mb); };
     var bw = (W - ml - mr) / rs.length;
     for (var g = bot; g <= top + 1e-9; g += 0.2) {
-      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: Math.abs(g) < 1e-9 ? '#8F8C84' : '#ECEAE3' }));
-      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5C5A55' }, g.toFixed(1)));
+      svg.appendChild(sv('line', { x1: ml, x2: W - mr, y1: Y(g), y2: Y(g), stroke: Math.abs(g) < 1e-9 ? '#9AA4AF' : '#E3E8ED' }));
+      svg.appendChild(sv('text', { x: ml - 6, y: Y(g) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5D6878' }, g.toFixed(1)));
     }
     rs.forEach(function (r, L) {
       var x = ml + L * bw + bw * 0.15, w = bw * 0.7, best = L === A.best, cur = L === state.lag;
       var y = Math.min(Y(r), Y(0)), h = Math.abs(Y(r) - Y(0));
-      svg.appendChild(sv('rect', { x: x, y: y, width: w, height: Math.max(h, 1), rx: 3, fill: best ? '#E0662F' : cur ? '#6E8FB8' : '#B9C3D1' }));
-      svg.appendChild(sv('text', { x: x + w / 2, y: y - 6, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': best ? 700 : 400, fill: best ? '#9A3B12' : '#3A3935' }, A.lags[L] ? r.toFixed(2) : '–'));
-      svg.appendChild(sv('text', { x: x + w / 2, y: H - mb + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#3A3935' }, String(L)));
+      svg.appendChild(sv('rect', { x: x, y: y, width: w, height: Math.max(h, 1), rx: 3, fill: best ? '#1B2430' : cur ? '#1F7A8C' : '#C3CBD4' }));
+      svg.appendChild(sv('text', { x: x + w / 2, y: y - 6, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': best ? 700 : 400, fill: best ? '#1B2430' : '#2E3846' }, A.lags[L] ? r.toFixed(2) : '–'));
+      svg.appendChild(sv('text', { x: x + w / 2, y: H - mb + 18, 'text-anchor': 'middle', 'font-size': 12, fill: '#2E3846' }, String(L)));
     });
-    svg.appendChild(sv('text', { x: (ml + W - mr) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: '#6B6963' }, 'KOSPI 선행 개월 수 (주황 = 최고, 파랑 = 차트 시차)'));
+    svg.appendChild(sv('text', { x: (ml + W - mr) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: '#5D6878' }, 'KOSPI 선행 개월 수 (주황 = 최고, 파랑 = 차트 시차)'));
   }
 
   // ---- signal panel ----
