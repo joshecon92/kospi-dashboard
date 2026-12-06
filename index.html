@@ -29,7 +29,24 @@ a{color:var(--teal)}
 
 /* ---- masthead: the board ---- */
 .masthead{border-bottom:1px solid var(--line)}
-.mast-in{max-width:1120px;margin:0 auto;padding:28px 24px 0;display:flex;flex-direction:column;gap:20px}
+.mast-in{max-width:1120px;margin:0 auto;padding:28px 24px 0;display:flex;flex-direction:column;gap:14px}
+.cats{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:0 24px}
+.cat-bar{display:flex;gap:26px}
+.cat{font:inherit;font-family:var(--display);font-weight:700;font-size:21px;line-height:1.2;background:none;border:0;border-bottom:3px solid transparent;padding:10px 2px 11px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.cat:hover,.cat[aria-expanded="true"]{color:var(--ink)}
+.cat.is-current{color:var(--ink);border-bottom-color:var(--ink)}
+.cat svg{transition:transform .22s ease}
+.cat[aria-expanded="true"] svg{transform:rotate(180deg)}
+.crumb{margin:0 0 13px;font-size:14px;color:var(--muted)}
+.crumb b{color:var(--ink);font-weight:600}
+/* slide-down panel that holds a category's topics */
+.slide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease;border-top:1px solid transparent}
+.slide.open{grid-template-rows:1fr;border-top-color:var(--line)}
+.slide-in{overflow:hidden;min-height:0}
+.slide-pad{max-width:1120px;margin:0 auto;padding:18px 24px 22px}
+.slide .board{grid-template-columns:repeat(auto-fill,minmax(240px,340px));gap:12px;background:transparent;border:0;border-radius:0;overflow:visible}
+.slide .board a{border:1px solid var(--line);border-radius:6px}
+@media (prefers-reduced-motion:reduce){.slide,.cat svg{transition:none}}
 .brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;color:var(--ink);text-decoration:none;align-self:flex-start}
 .brand-title{font-family:var(--display);font-weight:800;font-size:clamp(24px,3.6vw,34px);line-height:1.1;letter-spacing:.02em}
 .brand-sub{font-size:14px;color:var(--muted)}
@@ -224,11 +241,28 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
       <span class="brand-title">WELCOME TO JOSH WORLD</span>
       <span class="brand-sub">JOSH의 경제 데이터 블로그</span>
     </a>
-    <nav class="board" aria-label="테마">
-      <a href="#kospi-apt"><span class="b-name">KOSPI → 서울 아파트</span><span class="b-val" id="bv-kospi">–</span><span class="b-cap" id="bc-kospi">KOSPI 1년 수익률</span></a>
-      <a href="#nasdaq-parallel"><span class="b-name">나스닥 평행이론</span><span class="b-val" id="bv-nasdaq">–</span><span class="b-cap" id="bc-nasdaq">나스닥 올해 고점 대비</span></a>
-      <a href="#housing"><span class="b-name">주택가격동향</span><span class="b-val" id="bv-housing">–</span><span class="b-cap" id="bc-housing">서울 아파트 1년 상승률</span></a>
-    </nav>
+    <div class="cats">
+      <nav class="cat-bar" aria-label="분야">
+        <button type="button" class="cat" data-cat="stock" aria-expanded="false" aria-controls="panel-stock">주식<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 5l4.5 4.5L11.5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <button type="button" class="cat" data-cat="estate" aria-expanded="false" aria-controls="panel-estate">부동산<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 5l4.5 4.5L11.5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+      </nav>
+      <p class="crumb" id="crumb" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="slide" id="panel-stock" data-cat="stock" inert>
+    <div class="slide-in"><div class="slide-pad">
+      <nav class="board" aria-label="주식 주제">
+        <a href="#nasdaq-parallel" data-cat="stock"><span class="b-name">나스닥 평행이론</span><span class="b-val" id="bv-nasdaq">–</span><span class="b-cap" id="bc-nasdaq">나스닥 올해 고점 대비</span></a>
+      </nav>
+    </div></div>
+  </div>
+  <div class="slide" id="panel-estate" data-cat="estate" inert>
+    <div class="slide-in"><div class="slide-pad">
+      <nav class="board" aria-label="부동산 주제">
+        <a href="#kospi-apt" data-cat="estate"><span class="b-name">KOSPI → 서울 아파트</span><span class="b-val" id="bv-kospi">–</span><span class="b-cap" id="bc-kospi">KOSPI 1년 수익률</span></a>
+        <a href="#housing" data-cat="estate"><span class="b-name">주택가격동향</span><span class="b-val" id="bv-housing">–</span><span class="b-cap" id="bc-housing">서울 아파트 1년 상승률</span></a>
+      </nav>
+    </div></div>
   </div>
 </header>
 <main>
@@ -528,17 +562,51 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
   'use strict';
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.board a'));
   var ids = tabs.map(function (a) { return a.getAttribute('href').slice(1); });
+  var cats = Array.prototype.slice.call(document.querySelectorAll('.cat'));
+  var CAT_NAME = { stock: '주식', estate: '부동산' };
+  var DEFAULT = 'kospi-apt';
+
+  function panel(cat) { return document.getElementById('panel-' + cat); }
+  function setOpen(cat) {   // cat = null closes every panel
+    cats.forEach(function (b) {
+      var c = b.getAttribute('data-cat'), on = c === cat, p = panel(c);
+      b.setAttribute('aria-expanded', String(on));
+      p.classList.toggle('open', on);
+      if (on) p.removeAttribute('inert'); else p.setAttribute('inert', '');
+    });
+  }
+  cats.forEach(function (b) {
+    b.addEventListener('click', function () {
+      setOpen(b.getAttribute('aria-expanded') === 'true' ? null : b.getAttribute('data-cat'));
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var open = cats.filter(function (b) { return b.getAttribute('aria-expanded') === 'true'; })[0];
+    if (open) { setOpen(null); open.focus(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.masthead')) setOpen(null);
+  });
+
   function show() {
     var h = decodeURIComponent(location.hash.slice(1));
-    if (ids.indexOf(h) < 0) h = ids[0];
+    if (ids.indexOf(h) < 0) h = DEFAULT;
+    var cur = null;
     ids.forEach(function (id) { document.getElementById('post-' + id).hidden = id !== h; });
     tabs.forEach(function (a) {
-      if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page');
+      if (a.getAttribute('href') === '#' + h) { a.setAttribute('aria-current', 'page'); cur = a; }
       else a.removeAttribute('aria-current');
     });
-    document.title = document.getElementById('post-' + h).getAttribute('data-title') + ' · JOSH WORLD';
+    var cat = cur.getAttribute('data-cat'), title = document.getElementById('post-' + h).getAttribute('data-title');
+    cats.forEach(function (b) { b.classList.toggle('is-current', b.getAttribute('data-cat') === cat); });
+    var crumb = document.getElementById('crumb');
+    crumb.textContent = CAT_NAME[cat] + ' › ';
+    var t = document.createElement('b'); t.textContent = title; crumb.appendChild(t);
+    document.title = title + ' · JOSH WORLD';
   }
-  window.addEventListener('hashchange', function () { show(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { setOpen(null); show(); window.scrollTo(0, 0); });
+  tabs.forEach(function (a) { a.addEventListener('click', function () { setOpen(null); }); });
   show();
 })();
 </script>
