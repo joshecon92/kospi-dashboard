@@ -68,13 +68,14 @@ function Get-EcosSeries($stat, $item, $start, $end, $key) {
 try {
     $key   = Get-Key 'ECOS_API_KEY' 'ecos_key.txt'
     $end   = (Get-Date).ToString('yyyyMM')
-    $kospi = Get-EcosSeries '901Y014' '1070000' '200001' $end $key   # KOSPI close (monthly)
+    $kospi = Get-EcosSeries '901Y014' '1080000' '200001' $end $key   # KOSPI monthly average
     $apt   = Get-EcosSeries '901Y062' 'P63ACA'  '200001' $end $key   # KB apartment sale price index, Seoul
 
     # The monthly KOSPI table is published weeks after month end. Fill finished months it
-    # does not have yet with the last daily close (802Y001/0001000 = KOSPI index, daily).
+    # does not have yet with the average of that month's daily closes (802Y001/0001000 =
+    # KOSPI index, daily) - the same definition ECOS uses for 1080000 (KOSPI monthly average).
     # A month counts as finished only when daily data from a later month already exists,
-    # so a month-end close that ECOS has not posted yet is never mistaken for the last one.
+    # so a month whose last sessions ECOS has not posted yet is never averaged short.
     $filled = @()
     try {
         $lastM = [regex]::Match($kospi, '"(\d{6})",[^\]]*\]$').Groups[1].Value
@@ -86,9 +87,12 @@ try {
             $months = @($rows | ForEach-Object { $_.TIME.Substring(0, 6) } | Select-Object -Unique)
             foreach ($m in $months) {
                 if (-not ($months | Where-Object { $_ -gt $m })) { continue }   # month not proven finished
-                $lastDay = @($rows | Where-Object { $_.TIME.StartsWith($m) })[-1]
-                $v = 0.0
-                if ([double]::TryParse([string]$lastDay.DATA_VALUE, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) {
+                $vals = @($rows | Where-Object { $_.TIME.StartsWith($m) } | ForEach-Object {
+                    $x = 0.0
+                    if ([double]::TryParse([string]$_.DATA_VALUE, [Globalization.NumberStyles]::Float, $inv, [ref]$x) -and $x -gt 0) { $x }
+                })
+                if ($vals.Count -ge 10) {   # a full trading month has ~20 sessions
+                    $v = [Math]::Round((($vals | Measure-Object -Average).Average), 2)
                     $kospi += ',["{0}",{1}]' -f $m, (Format-Num $v)
                     $filled += $m
                 }
@@ -99,7 +103,7 @@ try {
     $fj = ($filled | ForEach-Object { '"' + $_ + '"' }) -join ','
 
     Save-Js 'data.js' "window.DASH_DATA = {`"updatedAt`":`"$stamp`",`"kospiFromDaily`":[$fj],`"kospi`":[$kospi],`"apt`":[$apt]};`n"
-    Write-Log "OK  data.js (ECOS$(if ($filled.Count) { ', KOSPI ' + ($filled -join ',') + ' from daily close' }))"
+    Write-Log "OK  data.js (ECOS$(if ($filled.Count) { ', KOSPI ' + ($filled -join ',') + ' from daily average' }))"
 }
 catch { Write-Log "ERR ECOS: $($_.Exception.Message)"; $failed++ }
 
