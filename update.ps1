@@ -209,15 +209,18 @@ try {
     # top level + every child of Seoul (gu), Gyeonggi (si/gu) and Incheon (gu/gun)
     foreach ($reg in @($null, '1A0000', '1B0000', '4100000000', '2800000000')) {
         $d = Get-KB $reg
-        $dl = @($d.$K_DATE)
-        if (-not $dates) { $dates = $dl; $kbUpd = [string]$d.$K_UPD }
+        $dl = @($d.$K_DATE | ForEach-Object { [string]$_ })
+        # KB is an unofficial endpoint and these strings end up inside a deployed .js file:
+        # accept only plain yyyyMM / yyyyMMdd values, never raw text.
+        if ($dl.Count -lt 24 -or @($dl | Where-Object { $_ -notmatch '^\d{6}$' }).Count) { throw "KB monthly dates in unexpected format ($reg)" }
+        if (-not $dates) { $dates = $dl; $kbUpd = [string]$d.$K_UPD; if ($kbUpd -notmatch '^\d{8}$') { $kbUpd = '' } }
         elseif ($dl[-1] -ne $dates[-1] -or $dl.Count -ne $dates.Count) { throw "KB date lists differ ($reg)" }
         foreach ($row in $d.$K_LIST) {
             $code = [string]$row.$K_CODE
             if ($code -notmatch '^[0-9A-Z]{4,10}$') { continue }
             if (-not ($reg -or $want -contains $code)) { continue }
             if ($series.Contains($code)) { continue }
-            $nm = ([string]$row.$K_NAME) -replace '["\\<>]', ''
+            $nm = ([string]$row.$K_NAME) -replace '[\x00-\x1F  "\\<>]', ''
             $names[$code] = $nm
             $vals = @($row.dataList)[0..($dates.Count - 1)] | ForEach-Object {
                 $v = 0.0
@@ -232,8 +235,9 @@ try {
     $wDates = $null; $wUpd = ''; $wSeries = [ordered]@{}
     foreach ($reg in @($null, '1A0000', '1B0000', '4100000000', '2800000000')) {
         $d = Get-KB $reg '02' 2
-        $dl = @($d.$K_DATE)
-        if (-not $wDates) { $wDates = $dl; $wUpd = [string]$d.$K_UPD }
+        $dl = @($d.$K_DATE | ForEach-Object { [string]$_ })
+        if ($dl.Count -lt 30 -or @($dl | Where-Object { $_ -notmatch '^\d{8}$' }).Count) { throw "KB weekly dates in unexpected format ($reg)" }
+        if (-not $wDates) { $wDates = $dl; $wUpd = [string]$d.$K_UPD; if ($wUpd -notmatch '^\d{8}$') { $wUpd = '' } }
         elseif ($dl[-1] -ne $wDates[-1] -or $dl.Count -ne $wDates.Count) { throw "KB weekly date lists differ ($reg)" }
         foreach ($row in $d.$K_LIST) {
             $code = [string]$row.$K_CODE

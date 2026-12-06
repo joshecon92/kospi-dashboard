@@ -277,6 +277,30 @@
   }
   $('lineChart').addEventListener('pointermove', hover);
   $('lineChart').addEventListener('pointerleave', hideTip);
+  // keyboard: focus the chart, then ←/→ (1 month), PageUp/PageDown (1 year), Home/End
+  (function () {
+    var svg = $('lineChart'), t = null;
+    svg.setAttribute('tabindex', '0');
+    function showAt() {
+      var c = chartCtx, box = svg.getBoundingClientRect();
+      hover({ clientX: box.left + c.X(t) / c.W * box.width });
+    }
+    svg.addEventListener('focus', function () {
+      var c = chartCtx; if (!c) return;
+      if (t == null || t < c.x0 || t > c.x1) t = c.x1;
+      showAt();
+    });
+    svg.addEventListener('blur', hideTip);
+    svg.addEventListener('keydown', function (e) {
+      var c = chartCtx; if (!c) return;
+      var step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -12, PageDown: 12 }[e.key];
+      if (step == null && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      if (t == null) t = c.x1;
+      t = e.key === 'Home' ? c.x0 : e.key === 'End' ? c.x1 : Math.min(c.x1, Math.max(c.x0, t + step));
+      showAt();
+    });
+  })();
 
   // ---- bar chart ----
   function renderBars() {

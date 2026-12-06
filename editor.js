@@ -111,9 +111,16 @@
   }
 
   // ---- editor popover ----
-  function closePop() { if (pop) { pop.remove(); pop = null; } }
+  var returnTo = null;   // element that gets focus back when a popover closes
+  function closePop() {
+    if (!pop) return;
+    pop.remove(); pop = null;
+    if (returnTo && document.body.contains(returnTo)) returnTo.focus();
+    returnTo = null;
+  }
   function openEditor(n) {
     closePop();
+    returnTo = n.el;
     var r = n.el.getBoundingClientRect();
     pop = document.createElement('div'); pop.className = 'ed-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '문구 수정');
     var id = 'ed-ta-' + Date.now();
@@ -122,27 +129,33 @@
     var orig = document.createElement('p'); orig.className = 'orig'; orig.textContent = '원래 문구: ' + n.orig;
     var row = document.createElement('div'); row.className = 'row';
     function btn(label, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', fn); row.appendChild(b); return b; }
-    var busy = false;
+    var busy = false, saveBtn = null, restoreBtn = null;
+    function setBusy(on, label) {
+      busy = on; ta.disabled = on;
+      saveBtn.disabled = on; if (restoreBtn) restoreBtn.disabled = on;
+      (label === 'restore' ? restoreBtn : saveBtn).textContent = on ? '저장 중…' : (label === 'restore' ? '원래 문구로' : '저장');
+    }
     function save(remove) {
       if (busy) return;
       var val = ta.value.replace(/\r/g, '').split('\n').map(function (s) { return s.trim(); }).join('\n').trim();
       if (!remove && !val) { toast('빈 문구는 저장할 수 없습니다. 원래 문구로 돌리려면 [원래 문구로]를 누르세요.', true); return; }
       if (!remove && val === n.orig) remove = true;
-      busy = true; ta.disabled = true;
+      var which = remove && restoreBtn ? 'restore' : 'save';
+      setBusy(true, which);
       commit(function (d) { if (remove) delete d[n.key]; else d[n.key] = { text: val, was: n.orig }; },
         (remove ? 'Restore text: ' : 'Edit text: ') + n.key)
         .then(function (d) { overrides = d; renderAll(); closePop(); toast(remove ? '원래 문구로 되돌렸습니다. 1~2분 뒤 모든 방문자에게 반영됩니다.' : '저장했습니다. 1~2분 뒤 모든 방문자에게 반영됩니다.'); })
-        .catch(function (e) { busy = false; ta.disabled = false; toast(e.message, true); });
+        .catch(function (e) { setBusy(false, which); ta.focus(); toast(e.message + ' 다시 [저장]을 눌러 주세요.', true); });
     }
-    if (overrides[n.key]) btn('원래 문구로', 'ghost', function () { save(true); });
+    if (overrides[n.key]) restoreBtn = btn('원래 문구로', 'ghost', function () { save(true); });
     btn('취소', 'ghost', closePop);
-    btn('저장', 'primary', function () { save(false); });
+    saveBtn = btn('저장', 'primary', function () { save(false); });
     pop.appendChild(lab); pop.appendChild(ta); pop.appendChild(orig); pop.appendChild(row);
     document.body.appendChild(pop);
     var left = Math.min(Math.max(16, r.left + window.scrollX), window.scrollX + document.documentElement.clientWidth - pop.offsetWidth - 16);
     pop.style.left = left + 'px'; pop.style.top = (r.bottom + window.scrollY + 10) + 'px';
     ta.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.stopPropagation(); closePop(); n.el.focus && n.el.focus(); }
+      if (e.key === 'Escape') { e.stopPropagation(); closePop(); }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(false);
     });
     ta.focus(); ta.select();
@@ -158,7 +171,7 @@
     var a = document.createElement('a'); a.href = 'https://github.com/settings/personal-access-tokens/new'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'GitHub에서 토큰 만들기';
     var id = 'ed-tok-' + Date.now();
     var lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = '토큰';
-    var inp = document.createElement('input'); inp.id = id; inp.type = 'password'; inp.autocomplete = 'off'; inp.placeholder = 'github_pat_...';
+    var inp = document.createElement('input'); inp.id = id; inp.type = 'password'; inp.autocomplete = 'off'; inp.placeholder = 'github_pat_…';
     var row = document.createElement('div'); row.className = 'row';
     var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'ghost'; cancel.textContent = '취소'; cancel.addEventListener('click', closePop);
     var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'primary'; ok.textContent = '토큰 등록';
@@ -177,6 +190,16 @@
   var bar = null;
   function setEditing(on) {
     editing = on; document.body.classList.toggle('editing', on); closePop();
+    // keyboard access: in edit mode every editable text is reachable with Tab and opens with Enter
+    nodes.forEach(function (n) {
+      if (on) {
+        if (!n.el.hasAttribute('tabindex')) { n.el.setAttribute('tabindex', '0'); n.el.setAttribute('data-ed-tab', ''); }
+        n.el.setAttribute('aria-label', '수정: ' + n.el.textContent.trim().slice(0, 60));
+      } else {
+        if (n.el.hasAttribute('data-ed-tab')) { n.el.removeAttribute('tabindex'); n.el.removeAttribute('data-ed-tab'); }
+        n.el.removeAttribute('aria-label');
+      }
+    });
     if (bar) bar.querySelector('[data-act="mode"]').setAttribute('aria-pressed', String(on));
   }
   function buildBar() {
@@ -204,5 +227,13 @@
     var n = nodes.filter(function (x) { return x.el === el; })[0];
     if (n) openEditor(n);
   }, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) closePop(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && pop) { closePop(); return; }
+    if (!editing || (e.key !== 'Enter' && e.key !== ' ')) return;
+    var el = e.target.closest && e.target.closest('[data-edit]');
+    if (!el || e.target.closest('.ed-pop')) return;
+    e.preventDefault();
+    var n = nodes.filter(function (x) { return x.el === el; })[0];
+    if (n) openEditor(n);
+  });
 })();

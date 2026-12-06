@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F3F5F7">
 <title>JOSH WORLD</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,6 +107,13 @@ input[type=range]{width:200px;accent-color:var(--ink);min-height:40px}
 .kpi .k-l .sw{width:14px;margin-right:7px;vertical-align:middle}
 .kpi .k-v.pos{color:var(--up)}.kpi .k-v.neg{color:var(--down)}
 .lead,.note,.notes li,.reason span,.formula-note p{text-wrap:pretty}
+h1,h2{text-wrap:balance}
+/* shaded heat-map cells: darker text keeps 4.5:1 on the strongest tint */
+table.mom td.pos{color:#9E1B2E}table.mom td.neg{color:#174A94}
+.skip{position:absolute;left:16px;top:-60px;z-index:100;background:var(--ink);color:#FFFFFF;padding:10px 14px;border-radius:4px;text-decoration:none;font-weight:600}
+.skip:focus{top:10px}
+main:focus{outline:none}
+.chart-box svg:focus-visible,.plate-svg:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
 /* data surfaces get the white plate; prose stays on paper */
 .chart-box{position:relative;width:100%;background:var(--plate);border:1px solid var(--line-soft);border-radius:6px;padding:10px 6px 4px}
@@ -211,7 +219,7 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
 .notes li{font-size:15.5px;line-height:1.75;color:var(--ink2)}
 .notes ul{margin:0;padding-left:20px}
 
-.site-foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted)}
+footer.site-foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted);border-top:0}
 .error{background:var(--up-tint);color:var(--up);border-radius:6px;padding:20px;font-size:16px;line-height:1.7}
 
 @media (max-width:900px){
@@ -224,7 +232,7 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
 @media (max-width:640px){
   .wrap{padding:36px 16px 40px;gap:36px}
   .mast-in{padding:22px 16px 0}
-  .site-foot{padding:0 16px 32px}
+  footer.site-foot{padding:0 16px 32px}
   .pgrid,.ending{grid-template-columns:minmax(0,1fr)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpis .kpi:last-child:nth-child(odd){grid-column:1 / -1}
@@ -235,6 +243,7 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
 </style>
 </head>
 <body>
+<a class="skip" href="#main-content" id="skip">본문으로 건너뛰기</a>
 <header class="masthead">
   <div class="mast-in">
     <a class="brand" href="#kospi-apt">
@@ -265,7 +274,7 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
     </div></div>
   </div>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
 <section class="post" id="post-kospi-apt" data-title="KOSPI → 서울 아파트">
 <div class="wrap" id="app">
   <header class="post-head">
@@ -297,8 +306,8 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
       <span><i class="sw dash"></i>아파트 데이터보다 앞선 구간</span>
     </div>
     <div class="chart-box" id="chartBox">
-      <svg id="lineChart" viewBox="0 0 1000 440" role="img" aria-label="서울 아파트 가격과 시차를 둔 KOSPI의 1년 변화율 비교 차트"></svg>
-      <div class="tip" id="tip" hidden></div>
+      <svg id="lineChart" viewBox="0 0 1000 440" role="img" aria-label="서울 아파트 가격과 시차를 둔 KOSPI의 1년 변화율 비교 차트. 차트를 선택한 뒤 화살표 키로 값을 읽을 수 있습니다"></svg>
+      <div class="tip" id="tip" role="status" aria-live="polite" hidden></div>
     </div>
     <p class="note" id="chartNote"></p>
   </section>
@@ -361,8 +370,8 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
         <span><i class="sw" style="background:#F6D6DB;height:10px"></i>10월 금리 급등</span>
       </div>
       <div class="chart-box">
-        <svg id="nq-chart" viewBox="0 0 1000 480" role="img" aria-label="2018년과 2026년 나스닥 경로를 연초 100 기준으로 겹친 차트"></svg>
-        <div class="tip" id="nq-tip" hidden></div>
+        <svg id="nq-chart" viewBox="0 0 1000 480" role="img" aria-label="2018년과 2026년 나스닥 경로를 연초 100 기준으로 겹친 차트. 차트를 선택한 뒤 화살표 키로 값을 읽을 수 있습니다"></svg>
+        <div class="tip" id="nq-tip" role="status" aria-live="polite" hidden></div>
       </div>
       <p class="note" id="nq-note"></p>
     </section>
@@ -473,8 +482,8 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
       <div class="panel-head"><h2>서울과 수도권·과천·지방</h2><span class="unit">전년 동월 대비 상승률(%)</span></div>
       <div class="chips" id="hs-chips-region" aria-label="표시할 지역"></div>
       <div class="chart-box">
-        <svg id="hs-line-region" viewBox="0 0 1000 420" role="img" aria-label="서울과 다른 지역의 아파트 매매가격 상승률 추이"></svg>
-        <div class="tip" id="hs-tip-region" hidden></div>
+        <svg id="hs-line-region" viewBox="0 0 1000 420" role="img" aria-label="서울과 다른 지역의 아파트 매매가격 상승률 추이. 차트를 선택한 뒤 화살표 키로 값을 읽을 수 있습니다"></svg>
+        <div class="tip" id="hs-tip-region" role="status" aria-live="polite" hidden></div>
       </div>
       <p class="sub-h">서울보다 몇 개월 늦게 따라갈 때 가장 비슷한가 (교차상관)</p>
       <svg id="hs-xc-region" class="plate-svg" viewBox="0 0 1000 300" role="img" aria-label="서울 대비 시차별 상관계수"></svg>
@@ -487,8 +496,8 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
       <div class="panel-head"><h2>강남3구와 마용성·노도강·그 외</h2><span class="unit">전년 동월 대비 상승률(%)</span></div>
       <div class="chips" id="hs-chips-seoul" aria-label="표시할 권역"></div>
       <div class="chart-box">
-        <svg id="hs-line-seoul" viewBox="0 0 1000 420" role="img" aria-label="강남3구와 서울 다른 권역의 아파트 매매가격 상승률 추이"></svg>
-        <div class="tip" id="hs-tip-seoul" hidden></div>
+        <svg id="hs-line-seoul" viewBox="0 0 1000 420" role="img" aria-label="강남3구와 서울 다른 권역의 아파트 매매가격 상승률 추이. 차트를 선택한 뒤 화살표 키로 값을 읽을 수 있습니다"></svg>
+        <div class="tip" id="hs-tip-seoul" role="status" aria-live="polite" hidden></div>
       </div>
       <p class="sub-h">강남3구보다 몇 개월 늦게 따라갈 때 가장 비슷한가 (교차상관)</p>
       <svg id="hs-xc-seoul" class="plate-svg" viewBox="0 0 1000 300" role="img" aria-label="강남3구 대비 시차별 상관계수"></svg>
@@ -545,7 +554,7 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
         <h3>읽을 때 주의할 점</h3>
         <ul>
           <li>교차상관의 선행 시차는 1~2개월로 짧고, 같은 달과의 상관계수 차이도 작다. 선행성의 주된 근거는 상승 전환·정점 같은 전환점의 시차다.</li>
-          <li>하락기 바닥(2019년, 2023년)은 지역 간 차이가 0~2개월로 거의 동시였다. "서울·강남은 상승기에 먼저 오른다"고 보는 편이 정확하다.</li>
+          <li>하락기 바닥(2019년, 2023년)은 지역 간 차이가 0~2개월로 거의 동시였다. “서울·강남은 상승기에 먼저 오른다”고 보는 편이 정확하다.</li>
           <li>2025년 이후 강남권에 집중된 규제 같은 정책 요인이 섞였을 수 있어, 강남3구 둔화를 서울 전체의 선행 신호로 단정하기는 어렵다.</li>
         </ul>
       </div>
@@ -556,7 +565,7 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
   </div>
 </section>
 </main>
-<div class="site-foot">© JOSH WORLD</div>
+<footer class="site-foot">© JOSH WORLD</footer>
 <script>
 (function () {
   'use strict';
@@ -565,6 +574,16 @@ table.mom td.cum{font-weight:600;border-left:2px solid var(--line)}
   var cats = Array.prototype.slice.call(document.querySelectorAll('.cat'));
   var CAT_NAME = { stock: '주식', estate: '부동산' };
   var DEFAULT = 'kospi-apt';
+
+  // skip link: move focus to the open post without touching the hash (the hash selects the post)
+  document.getElementById('skip').addEventListener('click', function (e) {
+    e.preventDefault();
+    var post = document.querySelector('.post:not([hidden])');
+    var h1 = post && post.querySelector('h1');
+    var target = h1 || document.getElementById('main-content');
+    if (target === h1) h1.setAttribute('tabindex', '-1');
+    target.focus();
+  });
 
   function panel(cat) { return document.getElementById('panel-' + cat); }
   function setOpen(cat) {   // cat = null closes every panel

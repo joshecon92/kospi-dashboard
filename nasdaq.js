@@ -215,6 +215,22 @@
   }
   $('nq-chart').addEventListener('pointermove', hover);
   $('nq-chart').addEventListener('pointerleave', hide);
+  // keyboard: focus the chart, then ←/→ (1 day), PageUp/PageDown (1 month), Home/End
+  (function () {
+    var svg = $('nq-chart'), x = null;
+    svg.setAttribute('tabindex', '0');
+    function showAt() { var box = svg.getBoundingClientRect(); hover({ clientX: box.left + ctx.X(x) / ctx.W * box.width }); }
+    svg.addEventListener('focus', function () { if (x == null) x = last2.x; showAt(); });
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', function (e) {
+      var step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[e.key];
+      if (step == null && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      if (x == null) x = last2.x;
+      x = e.key === 'Home' ? 0 : e.key === 'End' ? 365 : Math.min(365, Math.max(0, x + step));
+      showAt();
+    });
+  })();
 
   // ---- chart note: what happened in 2018 after the same date ----
   (function () {

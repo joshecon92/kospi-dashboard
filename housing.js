@@ -158,6 +158,19 @@
     }
     function leave() { tip.hidden = true; cross.setAttribute('opacity', 0); }
     svg.onpointermove = move; svg.onpointerleave = leave;
+    // keyboard: focus the chart, then ←/→ (1 month), PageUp/PageDown (1 year), Home/End
+    var ki = N - 1;
+    svg.setAttribute('tabindex', '0');
+    function showAt() { var box = svg.getBoundingClientRect(); move({ clientX: box.left + X(ki) / W * box.width }); }
+    svg.onfocus = function () { if (ki < start || ki > N - 1) ki = N - 1; showAt(); };
+    svg.onblur = leave;
+    svg.onkeydown = function (e) {
+      var step = { ArrowLeft: -1, ArrowRight: 1, PageUp: -12, PageDown: 12 }[e.key];
+      if (step == null && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      ki = e.key === 'Home' ? start : e.key === 'End' ? N - 1 : Math.min(N - 1, Math.max(start, ki + step));
+      showAt();
+    };
   }
 
   // ---- cross-correlation: corr(leader_t, follower_{t+k}) ----
