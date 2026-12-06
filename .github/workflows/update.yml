@@ -61,7 +61,7 @@ jobs:
       - name: Build site
         run: |
           mkdir _site
-          for f in index.html dashboard.js data.js nasdaq.js data-nasdaq.js housing.js data-housing.js; do
+          for f in index.html dashboard.js data.js nasdaq.js data-nasdaq.js housing.js data-housing.js editor.js content.json; do
             [ -f "$f" ] && cp "$f" _site/
           done
           # cache-busting: every deploy gets new script URLs so browsers never mix old and new files
