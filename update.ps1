@@ -70,8 +70,36 @@ try {
     $end   = (Get-Date).ToString('yyyyMM')
     $kospi = Get-EcosSeries '901Y014' '1070000' '200001' $end $key   # KOSPI close (monthly)
     $apt   = Get-EcosSeries '901Y062' 'P63ACA'  '200001' $end $key   # KB apartment sale price index, Seoul
-    Save-Js 'data.js' "window.DASH_DATA = {`"updatedAt`":`"$stamp`",`"kospi`":[$kospi],`"apt`":[$apt]};`n"
-    Write-Log 'OK  data.js (ECOS)'
+
+    # The monthly KOSPI table is published weeks after month end. Fill finished months it
+    # does not have yet with the last daily close (802Y001/0001000 = KOSPI index, daily).
+    # A month counts as finished only when daily data from a later month already exists,
+    # so a month-end close that ECOS has not posted yet is never mistaken for the last one.
+    $filled = @()
+    try {
+        $lastM = [regex]::Match($kospi, '"(\d{6})",[^\]]*\]$').Groups[1].Value
+        $from  = [DateTime]::ParseExact($lastM + '01', 'yyyyMMdd', $inv).AddMonths(1)
+        $today = [DateTime]::UtcNow.AddHours(9)
+        if ($from -lt $today) {
+            $res = Invoke-Json "https://ecos.bok.or.kr/api/StatisticSearch/$key/json/kr/1/1000/802Y001/D/$($from.ToString('yyyyMMdd'))/$($today.ToString('yyyyMMdd'))/0001000" 'ECOS 802Y001 daily'
+            $rows = @($res.StatisticSearch.row | Where-Object { $_.TIME -match '^\d{8}$' } | Sort-Object TIME)
+            $months = @($rows | ForEach-Object { $_.TIME.Substring(0, 6) } | Select-Object -Unique)
+            foreach ($m in $months) {
+                if (-not ($months | Where-Object { $_ -gt $m })) { continue }   # month not proven finished
+                $lastDay = @($rows | Where-Object { $_.TIME.StartsWith($m) })[-1]
+                $v = 0.0
+                if ([double]::TryParse([string]$lastDay.DATA_VALUE, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) {
+                    $kospi += ',["{0}",{1}]' -f $m, (Format-Num $v)
+                    $filled += $m
+                }
+            }
+        }
+    }
+    catch { Write-Log "WARN KOSPI daily fill skipped: $($_.Exception.Message)" }
+    $fj = ($filled | ForEach-Object { '"' + $_ + '"' }) -join ','
+
+    Save-Js 'data.js' "window.DASH_DATA = {`"updatedAt`":`"$stamp`",`"kospiFromDaily`":[$fj],`"kospi`":[$kospi],`"apt`":[$apt]};`n"
+    Write-Log "OK  data.js (ECOS$(if ($filled.Count) { ', KOSPI ' + ($filled -join ',') + ' from daily close' }))"
 }
 catch { Write-Log "ERR ECOS: $($_.Exception.Message)"; $failed++ }
 

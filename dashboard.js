@@ -132,7 +132,9 @@
     var st = $('status');
     var upd = new Date(D.updatedAt);
     var txt = '마지막 업데이트 ' + (isNaN(upd) ? '알 수 없음' : upd.toLocaleString('ko-KR')) +
-      '. 최신 데이터는 KOSPI ' + lbl(lastK) + ', 서울 아파트 ' + lbl(lastA);
+      '. 최신 데이터는 KOSPI ' + lbl(lastK) + ', 서울 아파트 ' + lbl(lastA) + '.';
+    var fd = Array.isArray(D.kospiFromDaily) ? D.kospiFromDaily.filter(function (m) { return /^\d{6}$/.test(m); }) : [];
+    if (fd.length) txt += ' KOSPI ' + fd.map(function (m) { return Number(m.slice(4)) + '월'; }).join(', ') + ' 값은 ECOS 월별 통계 발표 전이라 일별 마지막 종가로 채웠다.';
     var days = isNaN(upd) ? 99 : (Date.now() - upd.getTime()) / 864e5;
     if (days > 3) {
       st.className = 'status warn';
