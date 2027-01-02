@@ -206,6 +206,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px;line-hei
 .chips.pick button[aria-pressed="true"]{background:var(--ink);color:#FFFFFF}
 .mom-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .mom-presets{display:flex;flex-wrap:wrap;gap:8px}
+.mom-left{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 table.mom{min-width:100%;width:auto}
 table.mom th,table.mom td{white-space:nowrap}
 table.mom th[scope="row"]{text-align:left;font-weight:600;color:var(--ink);font-size:14px;position:sticky;left:0;background:var(--plate);z-index:1}
@@ -473,10 +474,12 @@ footer.site-foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:13
       </div>
     </section>
 
-    <p class="kpi-label">지역별 1년 상승률</p>
+    <p class="kpi-label">지역별 매매 1년 상승률</p>
     <section class="kpis" id="hs-kpi-region" aria-label="지역별 상승률"></section>
-    <p class="kpi-label">서울 권역별 1년 상승률</p>
+    <p class="kpi-label">서울 권역별 매매 1년 상승률</p>
     <section class="kpis" id="hs-kpi-seoul" aria-label="서울 권역별 상승률"></section>
+    <p class="kpi-label" id="hs-kpi-jeonse-label">지역별 전세 1년 상승률</p>
+    <section class="kpis" id="hs-kpi-jeonse" aria-label="지역별 전세 상승률"></section>
 
     <section class="panel">
       <div class="panel-head"><h2>서울과 수도권·과천·지방</h2><span class="unit">전년 동월 대비 상승률(%)</span></div>
@@ -507,10 +510,13 @@ footer.site-foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:13
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>지역별 월간 상승률</h2><span class="unit">전월 대비 %, 권역 평균은 소속 구의 단순평균</span></div>
+      <div class="panel-head"><h2>지역별 월간 상승률</h2><span class="unit">매매·전세 전월 대비 %, 권역 평균은 소속 구의 단순평균</span></div>
       <p class="note" id="hs-mom-title"></p>
       <div class="mom-ctl">
-        <div class="seg" role="group" aria-label="연도" id="hs-mom-period"></div>
+        <div class="mom-left">
+          <div class="seg" role="group" aria-label="매매 또는 전세" id="hs-mom-kind"></div>
+          <div class="seg" role="group" aria-label="연도" id="hs-mom-period"></div>
+        </div>
         <div class="mom-presets" id="hs-mom-presets" aria-label="빠른 선택"></div>
       </div>
       <div class="seg" role="group" aria-label="지역 그룹" id="hs-mom-tabs"></div>
@@ -520,10 +526,13 @@ footer.site-foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:13
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>지역별 주간 상승률</h2><span class="unit">전주 대비 %, KB 주간 아파트 매매가격지수</span></div>
+      <div class="panel-head"><h2>지역별 주간 상승률</h2><span class="unit">매매·전세 전주 대비 %, KB 주간 아파트 가격지수</span></div>
       <p class="note" id="hs-wk-title"></p>
       <div class="mom-ctl">
-        <div class="seg" role="group" aria-label="기간" id="hs-wk-period"></div>
+        <div class="mom-left">
+          <div class="seg" role="group" aria-label="매매 또는 전세" id="hs-wk-kind"></div>
+          <div class="seg" role="group" aria-label="기간" id="hs-wk-period"></div>
+        </div>
         <div class="mom-presets" id="hs-wk-presets" aria-label="빠른 선택"></div>
       </div>
       <div class="seg" role="group" aria-label="지역 그룹" id="hs-wk-tabs"></div>
@@ -561,7 +570,7 @@ footer.site-foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;font-size:13
       <p class="sub">분석 노트는 2026년 12월 1일 기준 해석이라 고정돼 있다. 그래프, 표, 수치는 KB 발표에 맞춰 자동 갱신된다.</p>
     </section>
 
-    <footer>자료: KB부동산 데이터허브 월간·주간 아파트 매매가격지수(2026년 1월 = 100). 상승률은 지수의 12개월 로그 차분 ×100. 권역 지수(강남3구, 마용성, 노도강, 그 외)는 소속 구 지수의 월간 변동률을 단순평균해 연결한 값이다. 교차상관은 선택한 시작 시점부터 최신 월까지의 상승률로 계산했다. 투자 권유가 아닌 참고 자료다.</footer>
+    <footer>자료: KB부동산 데이터허브 월간·주간 아파트 매매·전세가격지수(2026년 1월 = 100). 상승률은 지수의 12개월 로그 차분 ×100. 권역 지수(강남3구, 마용성, 노도강, 그 외)는 소속 구 지수의 월간 변동률을 단순평균해 연결한 값이다. 교차상관은 선택한 시작 시점부터 최신 월까지의 상승률로 계산했다. 투자 권유가 아닌 참고 자료다.</footer>
   </div>
 </section>
 </main>

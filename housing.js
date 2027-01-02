@@ -106,6 +106,22 @@
     }
     row('hs-kpi-region', REGION);
     row('hs-kpi-seoul', SEOUL.filter(function (s) { return s.id !== 'o22'; }));
+
+    // jeonse: same regions, from the KB jeonse monthly set (its own date list)
+    var J = H.jeonse && H.jeonse.monthly, box = $('hs-kpi-jeonse');
+    if (!J || !Array.isArray(J.dates) || !J.series) { box.textContent = '전세 데이터를 불러오지 못했습니다.'; return; }
+    var jn = J.dates.length - 1, CODE = { seoul: '1100000000', gg: '4100000000', ic: '2800000000', gc: '4129000000', m5: '2B0000', etc: '4A0000' };
+    function jy(a, i) { return a && a[i] > 0 && a[i - 12] > 0 ? 100 * Math.log(a[i] / a[i - 12]) : null; }
+    clear(box);
+    REGION.forEach(function (s) {
+      var a = J.series[CODE[s.id]], v = jy(a, jn), prev = jy(a, jn - 1);
+      box.appendChild(el('div', { class: 'kpi' }, [
+        el('span', { class: 'k-l' }, [el('i', { class: 'sw', style: 'background:' + s.color }), s.name]),
+        el('span', { class: 'k-v ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : ''), text: pct(v) }),
+        el('span', { class: 'k-s', text: '전월엔 ' + pct(prev) + (v != null && prev != null ? (v > prev ? ', 확대' : v < prev ? ', 둔화' : '') : '') })
+      ]));
+    });
+    if (/^\d{6}$/.test(J.dates[jn])) $('hs-kpi-jeonse-label').textContent = '지역별 전세 1년 상승률 (' + J.dates[jn].slice(0, 4) + '년 ' + Number(J.dates[jn].slice(4)) + '월)';
   })();
 
   // ---- line chart ----
@@ -274,21 +290,35 @@
       { label: '노도강', keys: ['g:ndg', 'c:1135000000', 'c:1132000000', 'c:1130500000'] },
       { label: '서울·경기·인천', keys: ['c:1100000000', 'c:4100000000', 'c:2800000000', 'c:1T0000'] }
     ];
-    var st = { sel: DEFAULT.slice(), tab: 'seoul', period: cfg.defPeriod };
+    var KIND_NAME = { sale: '매매', jeonse: '전세' };
+    var st = { sel: DEFAULT.slice(), tab: 'seoul', period: cfg.defPeriod, kind: 'sale' };
     try {
       var saved = JSON.parse(localStorage.getItem(cfg.store) || 'null');
       if (saved && Array.isArray(saved.sel)) st.sel = saved.sel.filter(function (k) { return ITEM[k]; }).slice(0, MAX);
       if (saved && GROUPS.some(function (g) { return g.id === saved.tab; })) st.tab = saved.tab;
+      if (saved && cfg.kinds[saved.kind]) st.kind = saved.kind;
     } catch (e) { /* defaults */ }
     if (!st.sel.length) st.sel = DEFAULT.slice();
-    function save() { try { localStorage.setItem(cfg.store, JSON.stringify({ sel: st.sel, tab: st.tab })); } catch (e) { /* ignore */ } }
+    function save() { try { localStorage.setItem(cfg.store, JSON.stringify({ sel: st.sel, tab: st.tab, kind: st.kind })); } catch (e) { /* ignore */ } }
+    function cur() { return cfg.kinds[st.kind] || cfg.kinds.sale; }   // { D: dates, raw: code -> values }
 
     function mom(key, i) {
+      var K = cur();
       if (key.indexOf('g:') === 0) {
-        var s = 0, k = 0; (GROUP_CODES[key.slice(2)] || []).forEach(function (c) { var a = cfg.raw(c); if (a[i] && a[i - 1]) { s += 100 * (a[i] / a[i - 1] - 1); k++; } });
+        var s = 0, k = 0; (GROUP_CODES[key.slice(2)] || []).forEach(function (c) { var a = K.raw(c); if (a[i] && a[i - 1]) { s += 100 * (a[i] / a[i - 1] - 1); k++; } });
         return k ? s / k : null;
       }
-      var a = cfg.raw(key.slice(2)); return a[i] && a[i - 1] ? 100 * (a[i] / a[i - 1] - 1) : null;
+      var a = K.raw(key.slice(2)); return a[i] && a[i - 1] ? 100 * (a[i] / a[i - 1] - 1) : null;
+    }
+    function renderKinds() {
+      var seg = $(cfg.pfx + '-kind'); clear(seg);
+      ['sale', 'jeonse'].forEach(function (k) {
+        if (!cfg.kinds[k]) return;
+        var b = el('button', { type: 'button', 'aria-pressed': String(k === st.kind), text: KIND_NAME[k] });
+        b.addEventListener('click', function () { st.kind = k; save(); renderKinds(); renderTable(); });
+        seg.appendChild(b);
+      });
+      if (!cfg.kinds.jeonse) $(cfg.pfx + '-msg').textContent = '전세 데이터를 불러오지 못해 매매만 표시합니다.';
     }
     function shade(v) {
       if (v == null) return '';
@@ -343,11 +373,12 @@
     }
     function renderTable() {
       var t = $(cfg.pfx); clear(t);
-      $(cfg.pfx + '-title').textContent = cfg.title(st.period);
-      var months = cfg.cols(st.period);
+      var K = cur();
+      $(cfg.pfx + '-title').textContent = KIND_NAME[st.kind] + ' ' + cfg.title(st.period, K.D);
+      var months = cfg.cols(st.period, K.D);
       if (!st.sel.length) { t.appendChild(el('tbody', {}, [el('tr', {}, [el('td', { text: '위에서 지역을 선택하세요.' })])])); return; }
       t.appendChild(el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: '지역' })]
-        .concat(months.map(function (i) { return el('th', { scope: 'col', text: cfg.colLabel(i) }); }))
+        .concat(months.map(function (i) { return el('th', { scope: 'col', text: cfg.colLabel(i, K.D) }); }))
         .concat([el('th', { scope: 'col', text: cfg.cumLabel(st.period) })]))]));
       var body = el('tbody');
       st.sel.forEach(function (key) {
@@ -367,18 +398,34 @@
       });
       t.appendChild(body);
     }
-    renderYears(); renderTabs(); renderPicker(); renderPresets(); renderTable();
+    renderKinds(); renderYears(); renderTabs(); renderPicker(); renderPresets(); renderTable();
   }
+
+  // a KB index set { dates, series } -> { D, raw } with validated dates and cached arrays
+  function indexSet(obj, datePattern) {
+    if (!obj || !Array.isArray(obj.dates) || !obj.series) return null;
+    var Dk = obj.dates.filter(function (d) { return datePattern.test(d); }), c = {};
+    if (Dk.length < 24) return null;
+    return {
+      D: Dk,
+      raw: function (code) {
+        if (!c[code]) { var a = obj.series[code]; c[code] = Array.isArray(a) ? a.slice(0, Dk.length).map(function (v) { return typeof v === 'number' && v > 0 ? v : null; }) : []; }
+        return c[code];
+      }
+    };
+  }
+  var JEONSE = H.jeonse || {};
 
   // ③ monthly
   (function () {
     var years = []; D.forEach(function (d) { var y = d.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
     years = years.slice(-3);
     regionTable({
-      pfx: 'hs-mom', store: 'hsMom', raw: raw, scale: 1.5,
+      pfx: 'hs-mom', store: 'hsMom', scale: 1.5,
+      kinds: { sale: { D: D, raw: raw }, jeonse: indexSet(JEONSE.monthly, /^\d{6}$/) },
       periods: years.map(function (y) { return { key: y, label: y + '년' }; }), defPeriod: years[years.length - 1],
-      cols: function (y) { var o = []; for (var i = 1; i < N; i++) if (D[i].slice(0, 4) === y) o.push(i); return o; },
-      colLabel: function (i) { return Number(D[i].slice(4)) + '월'; },
+      cols: function (y, Dk) { var o = []; for (var i = 1; i < Dk.length; i++) if (Dk[i].slice(0, 4) === y) o.push(i); return o; },
+      colLabel: function (i, Dk) { return Number(Dk[i].slice(4)) + '월'; },
       title: function (y) { return y + '년 전월 대비 상승률'; },
       cumLabel: function () { return '연초 대비'; }
     });
@@ -386,21 +433,16 @@
 
   // ④ weekly
   (function () {
-    var W = H.weekly;
-    if (!W || !Array.isArray(W.dates) || !W.series) { $('hs-wk-title').textContent = '주간 데이터를 불러오지 못했습니다'; return; }
-    var WD = W.dates.filter(function (d) { return /^\d{8}$/.test(d); }), WN = WD.length, wc = {};
-    function wraw(c) {
-      if (!wc[c]) { var a = W.series[c]; wc[c] = Array.isArray(a) ? a.slice(0, WN).map(function (v) { return typeof v === 'number' && v > 0 ? v : null; }) : []; }
-      return wc[c];
-    }
-    function md(i) { return Number(WD[i].slice(4, 6)) + '/' + Number(WD[i].slice(6, 8)); }
-    var last = WN - 1;
+    var sale = indexSet(H.weekly, /^\d{8}$/);
+    if (!sale) { $('hs-wk-title').textContent = '주간 데이터를 불러오지 못했습니다'; return; }
+    function md(i, Dk) { return Number(Dk[i].slice(4, 6)) + '/' + Number(Dk[i].slice(6, 8)); }
     regionTable({
-      pfx: 'hs-wk', store: 'hsWk', raw: wraw, scale: 0.3,
+      pfx: 'hs-wk', store: 'hsWk', scale: 0.3,
+      kinds: { sale: sale, jeonse: indexSet(JEONSE.weekly, /^\d{8}$/) },
       periods: [{ key: 8, label: '최근 8주' }, { key: 12, label: '최근 12주' }, { key: 26, label: '최근 26주' }], defPeriod: 12,
-      cols: function (n) { var o = []; for (var i = Math.max(1, WN - n); i < WN; i++) o.push(i); return o; },
+      cols: function (n, Dk) { var o = []; for (var i = Math.max(1, Dk.length - n); i < Dk.length; i++) o.push(i); return o; },
       colLabel: md,
-      title: function (n) { return '최근 ' + n + '주 전주 대비 상승률 (' + WD[last].slice(0, 4) + '.' + md(last).replace('/', '.') + ' 기준)'; },
+      title: function (n, Dk) { var l = Dk.length - 1; return '최근 ' + n + '주 전주 대비 상승률 (' + Dk[l].slice(0, 4) + '.' + md(l, Dk).replace('/', '.') + ' 기준)'; },
       cumLabel: function (n) { return n + '주 누적'; }
     });
   })();

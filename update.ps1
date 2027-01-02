@@ -170,11 +170,13 @@ try {
 }
 catch { Write-Log "ERR FRED: $($_.Exception.Message)"; $failed++ }
 
-# ---------------- KB (monthly apartment sale price index) ----------------
+# ---------------- KB (apartment sale and jeonse price index, monthly + weekly) ----------------
 # KB Land data hub endpoint (no key). Korean query/JSON names are kept percent-encoded so
 # this file stays ASCII (Windows PowerShell 5.1 misreads non-ASCII in BOM-less scripts).
 function U($s) { [uri]::UnescapeDataString($s) }
-$KB_Q   = '%EC%9B%94%EA%B0%84%EC%A3%BC%EA%B0%84%EA%B5%AC%EB%B6%84%EC%BD%94%EB%93%9C=01&%EB%A7%A4%EB%AC%BC%EC%A2%85%EB%B3%84%EA%B5%AC%EB%B6%84=01&%EB%A7%A4%EB%A7%A4%EC%A0%84%EC%84%B8%EC%BD%94%EB%93%9C=01'
+$KB_K_MODE = '%EC%9B%94%EA%B0%84%EC%A3%BC%EA%B0%84%EA%B5%AC%EB%B6%84%EC%BD%94%EB%93%9C'   # 01 monthly / 02 weekly
+$KB_K_TYPE = '%EB%A7%A4%EB%AC%BC%EC%A2%85%EB%B3%84%EA%B5%AC%EB%B6%84'                   # 01 apartment
+$KB_K_KIND = '%EB%A7%A4%EB%A7%A4%EC%A0%84%EC%84%B8%EC%BD%94%EB%93%9C'                   # 01 sale / 02 jeonse
 $KB_PER = '%EA%B8%B0%EA%B0%84'                                       # period (years)
 $KB_REG = '%EC%A7%80%EC%97%AD%EC%BD%94%EB%93%9C'                     # region code
 $K_LIST = U '%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A6%AC%EC%8A%A4%ED%8A%B8'   # data list
@@ -182,11 +184,10 @@ $K_DATE = U '%EB%82%A0%EC%A7%9C%EB%A6%AC%EC%8A%A4%ED%8A%B8'           # date lis
 $K_UPD  = U '%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%EC%9D%BC%EC%9E%90'   # update date
 $K_CODE = U '%EC%A7%80%EC%97%AD%EC%BD%94%EB%93%9C'                   # region code
 $K_NAME = U '%EC%A7%80%EC%97%AD%EB%AA%85'                            # region name
+$KB_WANT = @('0000000000', '1100000000', '1T0000', '2B0000', '4A0000', '4100000000', '2800000000', '4129000000')
 
-function Get-KB($region, $mode = '01', $years = 27) {
-    # mode 01 = monthly, 02 = weekly
-    $q = $KB_Q -replace '^([^=]+)=01', ('$1=' + $mode)
-    $url = "https://data-api.kbland.kr/bfmstat/weekMnthlyHuseTrnd/priceIndex?$q&$KB_PER=$years"
+function Get-KB($region, $mode, $kind, $years) {
+    $url = "https://data-api.kbland.kr/bfmstat/weekMnthlyHuseTrnd/priceIndex?$KB_K_MODE=$mode&$KB_K_TYPE=01&$KB_K_KIND=$kind&$KB_PER=$years"
     if ($region) { $url += "&$KB_REG=$region" }
     for ($try = 1; $try -le 3; $try++) {
         try {
@@ -197,68 +198,67 @@ function Get-KB($region, $mode = '01', $years = 27) {
             return $j.dataBody.data
         }
         catch {
-            if ($try -eq 3) { throw "KB request failed ($region): $($_.Exception.Message)" }
+            if ($try -eq 3) { throw "KB request failed ($mode/$kind/$region): $($_.Exception.Message)" }
             Start-Sleep -Seconds 5
         }
     }
 }
 
-try {
-    $want = @('0000000000', '1100000000', '1T0000', '2B0000', '4A0000', '4100000000', '2800000000', '4129000000')
-    $dates = $null; $kbUpd = ''; $series = [ordered]@{}; $names = [ordered]@{}
-    # top level + every child of Seoul (gu), Gyeonggi (si/gu) and Incheon (gu/gun)
+# One index set (monthly or weekly, sale or jeonse) for the top level plus every child of
+# Seoul (gu), Gyeonggi (si/gu) and Incheon (gu/gun).
+# KB is an unofficial endpoint and its strings end up inside a deployed .js file, so dates
+# must be plain yyyyMM / yyyyMMdd, codes alphanumeric, values numeric; names are stripped.
+function Get-KBSet($mode, $kind, $years) {
+    $pat = if ($mode -eq '01') { '^\d{6}$' } else { '^\d{8}$' }
+    $set = @{ dates = $null; upd = ''; series = [ordered]@{}; names = [ordered]@{} }
     foreach ($reg in @($null, '1A0000', '1B0000', '4100000000', '2800000000')) {
-        $d = Get-KB $reg
+        $d = Get-KB $reg $mode $kind $years
         $dl = @($d.$K_DATE | ForEach-Object { [string]$_ })
-        # KB is an unofficial endpoint and these strings end up inside a deployed .js file:
-        # accept only plain yyyyMM / yyyyMMdd values, never raw text.
-        if ($dl.Count -lt 24 -or @($dl | Where-Object { $_ -notmatch '^\d{6}$' }).Count) { throw "KB monthly dates in unexpected format ($reg)" }
-        if (-not $dates) { $dates = $dl; $kbUpd = [string]$d.$K_UPD; if ($kbUpd -notmatch '^\d{8}$') { $kbUpd = '' } }
-        elseif ($dl[-1] -ne $dates[-1] -or $dl.Count -ne $dates.Count) { throw "KB date lists differ ($reg)" }
+        if ($dl.Count -lt 24 -or @($dl | Where-Object { $_ -notmatch $pat }).Count) { throw "KB dates in unexpected format ($mode/$kind/$reg)" }
+        if (-not $set.dates) {
+            $set.dates = $dl; $set.upd = [string]$d.$K_UPD
+            if ($set.upd -notmatch '^\d{8}$') { $set.upd = '' }
+        }
+        elseif ($dl[-1] -ne $set.dates[-1] -or $dl.Count -ne $set.dates.Count) { throw "KB date lists differ ($mode/$kind/$reg)" }
         foreach ($row in $d.$K_LIST) {
             $code = [string]$row.$K_CODE
             if ($code -notmatch '^[0-9A-Z]{4,10}$') { continue }
-            if (-not ($reg -or $want -contains $code)) { continue }
-            if ($series.Contains($code)) { continue }
-            $nm = ([string]$row.$K_NAME) -replace '[\x00-\x1F  "\\<>]', ''
-            $names[$code] = $nm
-            $vals = @($row.dataList)[0..($dates.Count - 1)] | ForEach-Object {
+            if (-not ($reg -or $KB_WANT -contains $code)) { continue }
+            if ($set.series.Contains($code)) { continue }
+            $set.names[$code] = ([string]$row.$K_NAME) -replace '[^\p{L}\p{N} ()._-]', ''   # keep letters, digits, spaces, ( ) . _ - only
+            $vals = @($row.dataList)[0..($set.dates.Count - 1)] | ForEach-Object {
                 $v = 0.0
                 if ($null -ne $_ -and [double]::TryParse([string]$_, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) { [Math]::Round($v, 4).ToString('R', $inv) } else { 'null' }
             }
-            $series[$code] = '[' + ($vals -join ',') + ']'
+            $set.series[$code] = '[' + ($vals -join ',') + ']'
         }
     }
-    if ($series.Count -lt 90) { throw "KB returned only $($series.Count) series" }
+    if ($set.series.Count -lt 90) { throw "KB returned only $($set.series.Count) series ($mode/$kind)" }
+    return $set
+}
+function SetJson($s) {
+    '{"kbUpdated":"' + $s.upd + '","dates":[' + (($s.dates | ForEach-Object { '"' + $_ + '"' }) -join ',') +
+    '],"series":{' + (($s.series.Keys | ForEach-Object { '"' + $_ + '":' + $s.series[$_] }) -join ',') + '}}'
+}
 
-    # weekly index (last 2 years) for the same regions
-    $wDates = $null; $wUpd = ''; $wSeries = [ordered]@{}
-    foreach ($reg in @($null, '1A0000', '1B0000', '4100000000', '2800000000')) {
-        $d = Get-KB $reg '02' 2
-        $dl = @($d.$K_DATE | ForEach-Object { [string]$_ })
-        if ($dl.Count -lt 30 -or @($dl | Where-Object { $_ -notmatch '^\d{8}$' }).Count) { throw "KB weekly dates in unexpected format ($reg)" }
-        if (-not $wDates) { $wDates = $dl; $wUpd = [string]$d.$K_UPD; if ($wUpd -notmatch '^\d{8}$') { $wUpd = '' } }
-        elseif ($dl[-1] -ne $wDates[-1] -or $dl.Count -ne $wDates.Count) { throw "KB weekly date lists differ ($reg)" }
-        foreach ($row in $d.$K_LIST) {
-            $code = [string]$row.$K_CODE
-            if (-not $series.Contains($code) -or $wSeries.Contains($code)) { continue }
-            $vals = @($row.dataList)[0..($wDates.Count - 1)] | ForEach-Object {
-                $v = 0.0
-                if ($null -ne $_ -and [double]::TryParse([string]$_, [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and $v -gt 0) { [Math]::Round($v, 4).ToString('R', $inv) } else { 'null' }
-            }
-            $wSeries[$code] = '[' + ($vals -join ',') + ']'
-        }
+try {
+    $sale  = Get-KBSet '01' '01' 27   # monthly sale, since 1999-11
+    $saleW = Get-KBSet '02' '01' 2    # weekly sale, last 2 years
+    $jeonseJs = 'null'; $jeonseNote = 'no jeonse'
+    try {
+        $jm = Get-KBSet '01' '02' 4   # monthly jeonse, last 4 years
+        $jw = Get-KBSet '02' '02' 2   # weekly jeonse, last 2 years
+        $jeonseJs = '{"monthly":' + (SetJson $jm) + ',"weekly":' + (SetJson $jw) + '}'
+        $jeonseNote = "jeonse monthly to $($jm.dates[-1]), weekly to $($jw.dates[-1])"
     }
-    if ($wSeries.Count -lt 90 -or $wDates.Count -lt 30) { throw "KB weekly returned only $($wSeries.Count) series / $($wDates.Count) weeks" }
+    catch { Write-Log "ERR KB jeonse (sale still saved): $($_.Exception.Message)"; $failed++ }
 
-    $dj  = ($dates | ForEach-Object { '"' + $_ + '"' }) -join ','
-    $sj  = ($series.Keys | ForEach-Object { '"' + $_ + '":' + $series[$_] }) -join ','
-    $nj  = ($names.Keys | ForEach-Object { '"' + $_ + '":"' + $names[$_] + '"' }) -join ','
-    $wdj = ($wDates | ForEach-Object { '"' + $_ + '"' }) -join ','
-    $wsj = ($wSeries.Keys | ForEach-Object { '"' + $_ + '":' + $wSeries[$_] }) -join ','
-    Save-Js 'data-housing.js' ("window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$kbUpd`",`"dates`":[$dj],`"names`":{$nj},`"series`":{$sj}," +
-        "`"weekly`":{`"kbUpdated`":`"$wUpd`",`"dates`":[$wdj],`"series`":{$wsj}}};`n")
-    Write-Log "OK  data-housing.js (KB monthly $($series.Count) series to $($dates[-1]); weekly $($wSeries.Count) series to $($wDates[-1]))"
+    $nj = ($sale.names.Keys | ForEach-Object { '"' + $_ + '":"' + $sale.names[$_] + '"' }) -join ','
+    $sj = ($sale.series.Keys | ForEach-Object { '"' + $_ + '":' + $sale.series[$_] }) -join ','
+    $dj = ($sale.dates | ForEach-Object { '"' + $_ + '"' }) -join ','
+    Save-Js 'data-housing.js' ("window.HOUSING_DATA = {`"updatedAt`":`"$stamp`",`"kbUpdated`":`"$($sale.upd)`",`"dates`":[$dj],`"names`":{$nj},`"series`":{$sj}," +
+        "`"weekly`":$(SetJson $saleW),`"jeonse`":$jeonseJs};`n")
+    Write-Log "OK  data-housing.js (KB sale monthly $($sale.series.Count) series to $($sale.dates[-1]); weekly to $($saleW.dates[-1]); $jeonseNote)"
 }
 catch { Write-Log "ERR KB: $($_.Exception.Message)"; $failed++ }
 
